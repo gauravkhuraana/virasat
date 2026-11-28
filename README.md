@@ -1,3 +1,5 @@
+<p><img src="brand/virasat-logo.svg" alt="Virasat by gauravkhurana.com" width="300"></p>
+
 # Virasat (विरासत)
 
 **Leave your family a map, not a mystery.**
@@ -37,7 +39,10 @@ src/virasat.src.html   The app: HTML, CSS and JavaScript in one file
 build.js               Builds the outputs below
 dist/site/index.html   The deployable page (libraries inlined, strict CSP). Upload this.
 tests/e2e.js           Playwright end-to-end test
+brand/                 Logo and icons (SVG + PNG). build.js inlines the favicons into the page as data: URIs
 ```
+
+The logo is a heart with a keyhole: what you leave behind, kept safe for the people you love. Use `brand/virasat-logo.svg` on light backgrounds, `brand/virasat-logo-on-dark.svg` on dark ones, and `brand/virasat-logo-stacked.svg` for square spaces. Colours match the app: peacock `#0C5862` (dark mode `#62C3CB`) and ink `#13262B`.
 
 ## Build and test
 
