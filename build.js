@@ -12,6 +12,17 @@ const CDN = ['exceljs/4.4.0/exceljs.min.js','jspdf/2.5.1/jspdf.umd.min.js','jspd
 const artifact = src.replace('<!--@HEAD-->', FONTS).replace('<!--@LIBS-->', CDN);
 fs.writeFileSync('dist/index.html', artifact);
 
+// Favicons are inlined as data: URIs (already allowed by img-src), so the page stays one file
+// and the browser makes no extra requests. Sources and full-size logos live in brand/.
+const dataUri = (f, type) => `data:${type};base64,${fs.readFileSync(f).toString('base64')}`;
+const ICONS = [
+  `<link rel="icon" type="image/svg+xml" href="${dataUri('brand/favicon.svg', 'image/svg+xml')}">`,
+  `<link rel="icon" type="image/png" sizes="32x32" href="${dataUri('brand/favicon-32.png', 'image/png')}">`,
+  `<link rel="apple-touch-icon" href="${dataUri('brand/apple-touch-icon.png', 'image/png')}">`,
+  '<meta name="theme-color" content="#F3F6F5" media="(prefers-color-scheme: light)">',
+  '<meta name="theme-color" content="#0E1719" media="(prefers-color-scheme: dark)">',
+].join('\n');
+
 const inl = f => '<script>' + fs.readFileSync(f, 'utf8').replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL=.*$/mg, '') + '</script>';
 const lib = ['node_modules/exceljs/dist/exceljs.min.js','node_modules/jspdf/dist/jspdf.umd.min.js','node_modules/jspdf-autotable/dist/jspdf.plugin.autotable.min.js'].map(inl).join('\n');
 const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src data: blob:; font-src https://fonts.gstatic.com; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; worker-src 'none'";
@@ -26,6 +37,7 @@ const offline = `<!doctype html>
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <meta name="referrer" content="no-referrer">
 <title>Virasat</title>
+${ICONS}
 ${FONTS}
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
