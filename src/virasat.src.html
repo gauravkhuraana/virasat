@@ -56,7 +56,10 @@ a.btn{text-decoration:none}
 .brand{display:flex;align-items:baseline;gap:.5rem;background:none;border:0;padding:0;text-decoration:none;color:var(--ink)}
 .brand b{font-family:var(--f-display);font-weight:400;font-size:1.5rem;letter-spacing:.01em}
 .brand span{font-size:.95rem;color:var(--marigold)}
-.brand-wrap{display:grid;gap:0;line-height:1.1}
+.brand-wrap{display:grid;grid-template-columns:auto auto;column-gap:.6rem;align-items:center;justify-content:start;line-height:1.1}
+.brand-mark{grid-row:span 2;display:block;background:none;border:0;padding:0;cursor:pointer;line-height:0}
+.brand-mark svg{display:block;fill:var(--peacock)}
+.brand-wrap .byline{grid-column:2}
 .byline{font-size:.74rem;color:var(--muted);text-decoration:none;letter-spacing:.02em}
 .byline:hover{color:var(--peacock);text-decoration:underline}
 .privacy-pill{display:inline-flex;align-items:center;gap:.45em;border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);background:var(--ok-soft);color:var(--ok);border-radius:999px;padding:.3em .45em .3em .8em;font-size:.82rem;font-weight:600;transition:background .15s,border-color .15s}
@@ -363,7 +366,7 @@ details.find p{font-size:.8rem;color:var(--ink);background:var(--surface-2);bord
 
 <header class="top">
   <div class="top-in">
-    <div class="brand-wrap"><button class="brand" data-act="home" aria-label="Virasat home"><b>Virasat</b><span lang="hi">विरासत</span></button><a class="byline" href="https://gauravkhurana.com" target="_blank" rel="noopener noreferrer">by gauravkhurana.com</a></div>
+    <div class="brand-wrap"><button class="brand-mark" data-act="home" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 64 64" width="34" height="34"><path fill-rule="evenodd" d="M32 58C12 45 3 34 3 22C3 13 10 6 18 6C25 6 29 9.5 32 15C35 9.5 39 6 46 6C54 6 61 13 61 22C61 34 52 45 32 58ZM28.8 31.2A7 7 0 1 1 35.2 31.2L38 44L26 44Z"/></svg></button><button class="brand" data-act="home" aria-label="Virasat home"><b>Virasat</b><span lang="hi">विरासत</span></button><a class="byline" href="https://gauravkhurana.com" target="_blank" rel="noopener noreferrer">by gauravkhurana.com</a></div>
     <button class="privacy-pill" data-act="privacy" aria-label="Only you can see what you type. See how."><i></i>Only you can see what you type<span class="how">How?</span></button>
     <div class="top-actions">
       <button class="btn" data-act="sample" id="sampleBtn">Explore with sample data</button>
