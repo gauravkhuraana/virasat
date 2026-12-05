@@ -319,6 +319,9 @@ footer .site:hover{text-decoration:underline}
 .findbox{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:.75rem 1rem;margin-bottom:1rem}
 .findbox summary{cursor:pointer;font-weight:650;color:var(--peacock)}
 .findbox ol{margin:.6rem 0 .2rem;padding-left:1.2rem;display:grid;gap:.35rem;color:var(--muted);font-size:.92rem;max-width:75ch}
+.findbox .shot{margin:.8rem 0 .2rem;max-width:760px}
+.findbox .shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.findbox .shot figcaption{color:var(--muted);font-size:.88rem;margin-top:.4rem;max-width:75ch}
 .findbox .links{display:flex;gap:.4rem 1rem;flex-wrap:wrap;font-size:.88rem;font-weight:600;margin-top:.5rem}
 details.find summary{cursor:pointer;font-size:.78rem;color:var(--peacock);font-weight:600;list-style:none;width:max-content}
 details.find summary::-webkit-details-marker{display:none}
@@ -850,8 +853,9 @@ const EXTRA = {
    csv:{ syn:{ institution:['bank','bank name','institution'], principal:['principal','amount','deposit amount'], maturityDate:['maturity date','maturity'], maturityAmt:['maturity amount','maturity value'], rate:['rate','interest rate','roi'], ref:['fd no','fd number','deposit no','account no'] } } },
  locker:{ terms:['Nominee'], ff:{ rentDue:'Banks debit locker rent once a year. Find the date on your bank statement or in the locker agreement.' } },
  life:{ terms:['Sum assured','Maturity','ULIP','Rider','Nominee'],
-   find:['Search your email for "premium receipt" or the insurer\'s name.','Look through bank statements for yearly or quarterly auto-debits (NACH, ECS, SI) to an insurer. Each one is a policy.','LIC policies can be added to the LIC customer portal with the policy number to see status and due dates.','Every insurer\'s website has an "unclaimed amounts" search for old policies.'],
-   links:[['LIC','https://licindia.in']],
+   find:['Search your email for "premium receipt" or the insurer\'s name.','Look through bank statements for yearly or quarterly auto-debits (NACH, ECS, SI) to an insurer. Each one is a policy.','LIC policies can be added to the LIC customer portal or the My LIC app with the policy number to see status and due dates.','Every insurer\'s website has an "unclaimed amounts" search for old policies.'],
+   links:[['LIC','https://licindia.in'],['My LIC app (Android)','https://play.google.com/store/apps/details?id=com.lic.customer.superapp&hl=en_IN'],['My LIC app (iPhone)','https://apps.apple.com/in/app/id6740513802']],
+   shot:{ src:'@HELPIMG:lic-premium-receipt.webp@', alt:'LIC renewal premium receipt with the premium amount, sum assured and due date highlighted', cap:'An LIC renewal premium receipt. It shows the premium paid, the sum assured (cover) and the instalment due date. The plan name and start date are in the second column.' },
    ff:{ policyNo:'On the first page of the policy bond and on every premium receipt.', dueDate:'On your last premium receipt, or in the reminder SMS or email from the insurer.', maturityDate:'In the schedule on the first page of the policy bond.' } },
  term:{ terms:['Sum assured','Rider','Nominee'],
    find:['Term plans bought online usually came as a PDF by email. Search for the insurer\'s name.','Check bank statements for a yearly debit to an insurer.','Ask HR whether your employer gives group term life cover.'],
@@ -904,12 +908,13 @@ const EXTRA = {
  digital:{ terms:['Legacy contact'], find:['Your password manager or your phone\'s saved accounts show which services you use. Note the service and username only.'] },
 };
 for (const c of CATS) { const x = EXTRA[c.id] || {};
-  Object.assign(c, { terms:x.terms || [], find:x.find || [], links:x.links || [], csv:x.csv || null });
+  Object.assign(c, { terms:x.terms || [], find:x.find || [], links:x.links || [], csv:x.csv || null, shot:x.shot || null });
   for (const k in (x.ff || {})) { const f = c.fields.find(f => f.k === k); if (f) f.find = x.ff[k]; } }
 
 
 const NOMINATE = {
- bank:{ t:'Fill Form DA1 at the branch, or use net banking (usually under Services or Profile). Since 1 November 2025, bank accounts, FDs and lockers can have up to four nominees.' },
+ bank:{ t:'Fill Form DA1 at the branch, or use net banking (usually under Services or Profile). Since 1 November 2025, bank accounts, FDs and lockers can have up to four nominees.',
+   shot:{ src:'@HELPIMG:bank-nominee-hdfc.webp@', alt:'HDFC Bank net banking: Accounts, then the account, then Account Info, then Nominee and Account Holder Details', cap:'To check who your nominee is, for example in HDFC Bank net banking: open Accounts (1), show the full account (2), choose Account Info (3) and open Nominee and Account Holder Details (4). Most banks have a similar page under account details.' } },
  deposits:{ t:'FDs and RDs can have their own nominee. Add it in net banking or at the branch with Form DA1. Up to four nominees are allowed since 1 November 2025.' },
  locker:{ t:'Ask the branch for the locker nomination form. Lockers can have up to four nominees, who get access one after another.' },
  life:{ t:'Ask the insurer or agent for the change-of-nomination form, or use the insurer\'s customer portal. Keep the endorsement letter with the policy bond.' },
@@ -929,7 +934,8 @@ const NOMINATE = {
  vehicle:{ t:'You can add a nominee to a vehicle\'s registration through the Parivahan Vahan services, so ownership moves without a long process.' },
  digital:{ t:'Google: set up Inactive Account Manager to choose who gets your data. Apple: add a Legacy Contact in Settings under your name. Facebook: choose a legacy contact in Memorialisation settings.', l:[['Google Inactive Account Manager','https://myaccount.google.com/inactive'],['Apple Legacy Contact','https://support.apple.com/102631']] },
 };
-for (const c of CATS) c.nominate = NOMINATE[c.id] ? { t:NOMINATE[c.id].t, l:NOMINATE[c.id].l || [] } : null;
+for (const c of CATS) c.nominate = NOMINATE[c.id] ? { t:NOMINATE[c.id].t, l:NOMINATE[c.id].l || [], shot:NOMINATE[c.id].shot || null } : null;
+const shotHtml = sh => sh ? `<figure class="shot"><img src="${sh.src}" alt="${esc(sh.alt)}" decoding="async"><figcaption>${esc(sh.cap)}</figcaption></figure>` : '';
 
 const GLOSS = {
  'AIS':'Annual Information Statement on the income tax portal. It shows interest, dividends and investment transactions reported against your PAN, so it reveals accounts you may have forgotten.',
@@ -1009,7 +1015,7 @@ for (let i = 1; i <= NOM_MAX; i++) {
   NOMINEE_FIELDS.push(
     F(nomKey(i, ''), n, 'text', { nom:i, part:'name', ph:'Full name' }),
     F(nomKey(i, 'Rel'), n + ' relationship', 'select', { nom:i, part:'rel', o:REL }),
-    F(nomKey(i, 'Dob'), n + ' date of birth', 'date', { nom:i, part:'dob' }),
+    F(nomKey(i, 'Dob'), n + ' date of birth', 'date', { nom:i, part:'dob', dmy:1 }),
     F(nomKey(i, 'Share'), n + ' share (%)', 'num', { nom:i, part:'share' }));
 }
 const UPDATED = F('updated', 'Last updated', 'date', { auto:1 });
@@ -1045,6 +1051,14 @@ const parseISO = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); ret
 const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
 const DATEF = new Intl.DateTimeFormat('en-IN', { day:'numeric', month:'short', year:'numeric' });
 const fmtDate = s => { const d = parseISO(s); return d ? DATEF.format(d) : ''; };
+// Dates of birth are typed and shown as DD-MM-YYYY (the usual Indian form); they are still stored as YYYY-MM-DD.
+const fmtDMY = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(s || ''); };
+function parseDMY(s){
+  const m = /^(\d{1,2})[-\/. ](\d{1,2})[-\/. ](\d{4})$/.exec(String(s || '').trim()); if (!m) return '';
+  const d = new Date(+m[3], +m[2] - 1, +m[1]);
+  return d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? iso(d) : '';
+}
+const maskDMY = s => { const d = String(s).replace(/\D/g, '').slice(0, 8); return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('-'); };
 const daysBetween = (a, b) => Math.round((b - a) / 86400000);
 function addMonths(d, n){
   const y = d.getFullYear(), m = d.getMonth() + n, day = d.getDate();
@@ -1069,6 +1083,7 @@ function entryTitle(cat, e){
 function fmtVal(f, v){
   if (v === '' || v == null) return '';
   if (f.t === 'money') return inr(v);
+  if (f.dmy) return fmtDMY(v);
   if (f.t === 'date') return fmtDate(v);
   if (f.partial) return '•••• ' + v;
   return String(v);
@@ -1291,8 +1306,8 @@ function renderCat(cat){
   <div class="cat-h"><div class="eyebrow">${esc(cat.g)}</div><h2>${esc(cat.name)}</h2><p>${esc(cat.blurb)}</p>
     ${cat.tip ? `<div class="tip"><b>Tip</b><span>${esc(cat.tip)}</span></div>` : ''}
     ${cat.terms.length ? `<div class="terms"><span class="muted">What do these mean?</span>${cat.terms.map(t => `<button class="term" data-act="term" data-t="${esc(t)}" aria-expanded="false" aria-controls="termBox">${esc(t)}</button>`).join('')}</div><div class="term-box" id="termBox" hidden></div>` : ''}</div>
-  ${cat.find.length ? `<details class="findbox" ${items.length ? '' : 'open'}><summary>Where to find these details</summary><ol>${cat.find.map(f => `<li>${esc(f)}</li>`).join('')}</ol>${cat.links.length ? `<div class="links">${cat.links.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(l)} &#8599;</a>`).join('')}</div>` : ''}</details>` : ''}
-  ${cat.nominate ? `<details class="findbox"><summary>${cat.id === 'digital' ? 'Set a legacy contact' : 'Add or update the nominee'}</summary><p class="nom">${esc(cat.nominate.t)}</p>${(cat.nominate.l || []).length ? `<div class="links">${cat.nominate.l.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(l)} &#8599;</a>`).join('')}</div>` : ''}</details>` : ''}
+  ${cat.find.length ? `<details class="findbox" ${items.length ? '' : 'open'}><summary>Where to find these details</summary><ol>${cat.find.map(f => `<li>${esc(f)}</li>`).join('')}</ol>${cat.links.length ? `<div class="links">${cat.links.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(l)} &#8599;</a>`).join('')}</div>` : ''}${shotHtml(cat.shot)}</details>` : ''}
+  ${cat.nominate ? `<details class="findbox"><summary>${cat.id === 'digital' ? 'Set a legacy contact' : 'Add or update the nominee'}</summary><p class="nom">${esc(cat.nominate.t)}</p>${(cat.nominate.l || []).length ? `<div class="links">${cat.nominate.l.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(l)} &#8599;</a>`).join('')}</div>` : ''}${shotHtml(cat.nominate.shot)}</details>` : ''}
   <div class="toolbar"><button class="btn primary" data-act="add">+ Add ${article} ${esc(cat.noun)}</button>${cat.csv ? `<button class="btn" data-act="csvImport">Import CSV or Excel</button><button class="btn ghost small" data-act="csvTemplate">CSV template</button>` : ''}<span class="muted" style="font-size:.88rem">${items.length ? `${items.length} ${items.length === 1 ? cat.noun : plural(cat)}` : ''}</span></div>
   <div class="list">${newForm}${cards || (newForm ? '' : `<div class="empty"><b>No ${esc(plural(cat))} listed yet.</b>Add your first one. Every field is optional, so fill in what you know.</div>`)}</div>
   ${cat.claim ? `<details class="claim"><summary>How your family claims this <span class="draft">Draft</span></summary><p>${esc(cat.claim)}</p></details>` : ''}`;
@@ -1374,7 +1389,9 @@ function fieldInput(f, e, lbl){
         input = `<select id="${id}" name="${f.k}"><option value="">${esc('Default: ' + L[0])}</option>${opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`; }
       else input = `<input type="${f.list === 'emails' ? 'email' : 'tel'}" id="${id}" name="${f.k}" autocomplete="off" value="${esc(v)}" placeholder="${f.list === 'emails' ? 'name@example.com' : '98100 00011'}">`;
       break; }
-    case 'date': input = `<input type="date\" id="${id}" name="${f.k}" value="${esc(v)}">`; break;
+    case 'date': input = f.dmy
+      ? `<input id="${id}" name="${f.k}" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD-MM-YYYY" data-dmy value="${esc(fmtDMY(v))}">`
+      : `<input type="date\" id="${id}" name="${f.k}" value="${esc(v)}">`; break;
     case 'money': { const n = num(v); input = `<div class="money"><span>₹</span><input id="${id}" name="${f.k}" inputmode="decimal" autocomplete="off" value="${esc(v)}"${ph}></div><p class="hint mono" data-words="${f.k}">${isFinite(n) && n >= 1000 ? esc(inr(n) + ' · ' + inWords(n)) : ''}</p>`; break; }
     case 'num': input = `<input id="${id}" name="${f.k}" inputmode="decimal" autocomplete="off" value="${esc(v)}"${ph}>`; break;
     case 'note': input = `<textarea id="${id}" name="${f.k}" rows="2"${ph}>${esc(v)}</textarea>`; break;
@@ -1649,7 +1666,7 @@ async function buildWorkbook(st){
     }
     const lastRow = 500;
     fields.forEach((f, i) => { const col = ws.getColumn(i + 1);
-      if (f.t === 'date') col.numFmt = NUMFMT_DATE;
+      if (f.t === 'date') col.numFmt = f.dmy ? 'dd-mm-yyyy' : NUMFMT_DATE;
       if (f.t === 'money') col.numFmt = NUMFMT_INR;
       if (f.t === 'note') col.alignment = { wrapText:true, vertical:'top' };
       const opts = f.t === 'select' ? f.o : f.t === 'owner' ? peopleList : f.t === 'linked' ? ((st.ids || {})[f.list] || []) : null;
@@ -1865,12 +1882,16 @@ function readForm(form){
     const el = form.elements[f.k]; if (!el) continue;
     let v = el.value.trim();
     if (f.t === 'money' || f.t === 'num') v = v.replace(/[₹,\s]/g, '');
+    if (f.dmy && v) { const d = parseDMY(v); if (!d) { out._bad = { f, el }; continue; } v = d; }
     out[f.k] = v;
   }
   return out;
 }
 function saveEntry(form){
   const cat = CAT[form.dataset.cat], data = readForm(form);
+  if (data._bad) { const { f, el } = data._bad, nr = el.closest('.nom-row');
+    toast(`${nr ? 'Nominee ' + nr.dataset.nom + ' date of birth' : f.l}: enter a real date as DD-MM-YYYY, for example 14-07-1986.`);
+    el.focus(); return false; }
   if (!Object.values(data).some(Boolean)) { toast('Fill in at least one field, or press Cancel.'); return false; }
   const groups = [];
   for (let i = 1; i <= NOM_MAX; i++) { const g = NOM_PARTS.map(p => data[nomKey(i, p)] || ''); if (g.some(Boolean)) groups.push(g); NOM_PARTS.forEach(p => delete data[nomKey(i, p)]); }
@@ -2314,6 +2335,11 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.matches('[data-dmy]') && !String(e.inputType || '').startsWith('delete') && t.selectionStart === t.value.length) {
+    // Dates of birth: turn / . and spaces into dashes, and add the dashes after DD and MM while typing digits.
+    const v = t.value.replace(/[\/. ]/g, '-');
+    t.value = /^[\d-]*$/.test(v) && !/(^|-)\d-/.test(v) ? maskDMY(v) + (/^\d{2}(-\d{2})?-$/.test(v) ? '-' : '') : v;
+  }
   if (t.id === 'preparedBy') { S.preparedBy = t.value; return; }
   if (t.id === 'commonLink') { S.common.link = t.value.trim(); return; }
   if (t.id === 'commonDocs') { S.common.docs = t.value.trim(); return; }

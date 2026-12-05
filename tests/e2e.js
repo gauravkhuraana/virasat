@@ -132,10 +132,32 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
   await page.click('[data-act="addNom"]');
   await page.fill('#fld-nominee3', 'Anaya Sharma');
   await page.click('.nom-row[data-nom="3"] [data-act="rmNom"]');
+  // date of birth is typed as DD-MM-YYYY
+  const dobShown = await page.inputValue('#fld-nomineeDob');
+  await page.fill('#fld-nominee2Dob', '');
+  await page.locator('#fld-nominee2Dob').pressSequentially('05031990');
+  const dobTyped = await page.inputValue('#fld-nominee2Dob');
+  await page.fill('#fld-nominee2Dob', '31-02-1990');
+  await page.click('form[data-form="entry"] button[type="submit"]');
+  const dobRejected = await page.isVisible('form[data-form="entry"]');
+  await page.fill('#fld-nominee2Dob', '5/3/1990');
   await page.screenshot({ path: OUT + '/29-nominees.png', fullPage: true });
   await page.click('form[data-form="entry"] button[type="submit"]');
   const lifeE = await page.evaluate(() => S.entries.life.find(e => e.plan === 'Jeevan Anand'));
-  const nomOk = twoRows === 2 && shareWarn && shareOk && lifeE.nominee2 === 'Aarav Sharma' && !lifeE.nominee3 && lifeE.updated === new Date().toISOString().slice(0, 10).replace(/^(.*)$/, m => m) ;
+  const dobOk = dobShown === '14-07-1986' && dobTyped === '05-03-1990' && dobRejected && lifeE.nominee2Dob === '1990-03-05';
+  console.log('dob DD-MM-YYYY ok:', dobOk, dobShown, dobTyped, dobRejected, lifeE.nominee2Dob);
+  // help screenshots: bank nominee page and LIC receipt
+  await page.click('[data-v="cat:bank"]');
+  await page.click('details.findbox:has(.shot) summary');
+  const bankShot = await page.$eval('details.findbox .shot img', i => i.decode().then(() => i.naturalWidth > 500));
+  await page.screenshot({ path: OUT + '/30-bank-nominee-help.png', fullPage: true });
+  await page.click('[data-v="cat:life"]');
+  await page.click('details.findbox:has(.shot) summary');
+  const licShot = await page.$eval('details.findbox .shot img', i => i.decode().then(() => i.naturalWidth > 500));
+  const licApps = (await page.$$('details.findbox a[href*="com.lic.customer.superapp"], details.findbox a[href*="apps.apple.com"]')).length === 2;
+  const helpOk = bankShot && licShot && licApps;
+  console.log('help screenshots ok:', helpOk, bankShot, licShot, licApps);
+  const nomOk = dobOk && helpOk && twoRows === 2 && shareWarn && shareOk && lifeE.nominee2 === 'Aarav Sharma' && !lifeE.nominee3 && lifeE.updated === new Date().toISOString().slice(0, 10).replace(/^(.*)$/, m => m) ;
   console.log('nominee flow ok:', nomOk, twoRows, shareWarn, shareOk, lifeE.nominee2, lifeE.nominee3, lifeE.updated);
 
   // save progress (download fallback when the file picker is not available), on a real (non-sample) list
