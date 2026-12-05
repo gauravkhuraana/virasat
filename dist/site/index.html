@@ -2252,7 +2252,7 @@ async function importXlsx(file){
   if (msh) { try { meta = JSON.parse(String(msh.getCell('A1').value || '')); } catch (_) {} }
   const st = { mode:meta?.mode || 'me', people:[...(meta?.people || [])], preparedBy:meta?.preparedBy || '', common:{ link:meta?.common?.link || '', docs:meta?.common?.docs || '' }, ids:{ mobiles:[...(meta?.ids?.mobiles || [])], emails:[...(meta?.ids?.emails || [])] }, cats:new Set(), entries:{} };
   // Files from before the people book have only names: turn them into people.
-  st.book = Array.isArray(meta?.book) ? meta.book.map(p => ({ name:String(p.name || ''), rel:String(p.rel || ''), dob:String(p.dob || ''), mobile:String(p.mobile || ''), email:String(p.email || '') }))
+  st.book = Array.isArray(meta?.book) && meta.book.length ? meta.book.map(p => ({ name:String(p.name || ''), rel:String(p.rel || ''), dob:String(p.dob || ''), mobile:String(p.mobile || ''), email:String(p.email || '') }))
     : st.people.map(name => ({ name, rel:'', dob:'', mobile:'', email:'' }));
   let found = 0, rowsRead = 0; const owners = new Set();
   wb.eachSheet(ws => {
@@ -2857,7 +2857,7 @@ document.addEventListener('change', e => {
     if (w) { w.textContent = v && !d ? 'Enter a real date as DD-MM-YYYY, for example 14-07-1986.' : ''; w.hidden = !(v && !d); } return; }
   if (t.matches('[data-pick]')) { const p = findPerson(t.value), row = t.closest('.nom-row'); t.value = ''; if (!p || !row) return;
     const set = (part, val) => { const el = row.querySelector(`[name="${nomKey(+row.dataset.nom, part)}"]`); if (el) { el.value = val; el.dispatchEvent(new Event('input', { bubbles:true })); } };
-    set('', p.name.trim()); if (REL.includes(p.rel)) set('Rel', p.rel); if (p.dob) set('Dob', fmtDMY(p.dob));
+    set('', p.name.trim()); set('Rel', REL.includes(p.rel) ? p.rel : ''); set('Dob', p.dob ? fmtDMY(p.dob) : '');
     const sh = row.querySelector('[name$="Share"]'); if (sh && !row.hidden && row.closest('.multi')) sh.focus(); return; }
   if (t.matches('select[data-linked]') && t.value === '__new') { const emails = t.dataset.linked === 'emails', i = document.createElement('input');
     Object.assign(i, { id:t.id, name:t.name, type:emails ? 'email' : 'tel', autocomplete:'off', placeholder:emails ? 'name@example.com' : 'Name 98100 00011' });

@@ -115,6 +115,14 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
   const kamla = await page.evaluate(() => S.book.find(p => p.name === 'Kamla Devi') || {});
   await page.screenshot({ path: OUT + '/16b-people.png', fullPage: true });
   await page.click('[data-v="cat:deposits"]');
+  // picking a person with no relationship or DOB must clear the previous pick's values
+  await page.evaluate(() => S.book.push({ name:'Meera Joshi', rel:'', dob:'', mobile:'', email:'' }));
+  await page.click('[data-act="add"]');
+  await page.selectOption('.nom-row[data-nom="1"] [data-pick]', 'Aarav Sharma');
+  await page.selectOption('.nom-row[data-nom="1"] [data-pick]', 'Meera Joshi');
+  const repick = [await page.inputValue('#fld-nominee'), await page.inputValue('#fld-nomineeRel'), await page.inputValue('#fld-nomineeDob')].join('|');
+  await page.click('[data-act="cancel"]');
+  await page.evaluate(() => { S.book = S.book.filter(p => p.name !== 'Meera Joshi'); syncPeople(); });
   await page.click('[data-act="add"]');
   await page.fill('#fld-institution', 'Kotak Mahindra Bank');
   await page.selectOption('.nom-row[data-nom="1"] [data-pick]', 'Kamla Devi');
@@ -129,10 +137,10 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
   await page.screenshot({ path: OUT + '/16c-pick-people.png', fullPage: true });
   await page.click('form[data-form="entry"] button[type="submit"]');
   const learned = await page.evaluate(() => ({ rohan:S.book.find(p => p.name === 'Rohan Verma'), office:S.ids.mobiles.includes('Office 98100 00099'), fd:S.entries.deposits.find(e => e.institution === 'Kotak Mahindra Bank'), toast:document.querySelector('#toast').textContent }));
-  const bookOk = bookRows === 3 && kamla.dob === '1958-08-12' && kamla.rel === 'Mother' && picked === 'Kamla Devi|Mother|12-08-1958'
+  const bookOk = repick === 'Meera Joshi||' && bookRows === 3 && kamla.dob === '1958-08-12' && kamla.rel === 'Mother' && picked === 'Kamla Devi|Mother|12-08-1958'
     && mobOpts.includes('Kamla Devi 98100 00033') && mobOpts.includes('Ramesh 98100 00011') && mobOpts.includes('__new')
     && !!learned.rohan && learned.rohan.dob === '1990-01-01' && learned.office && learned.fd && learned.fd.nomineeDob === '1958-08-12' && learned.fd.mobile === 'Office 98100 00099' && /Rohan Verma/.test(learned.toast);
-  console.log('people book ok:', bookOk, bookRows, JSON.stringify(kamla), picked, learned.office, learned.toast);
+  console.log('people book ok:', bookOk, repick, bookRows, JSON.stringify(kamla), picked, learned.office, learned.toast);
   // feedback and support
   await page.click('footer [data-act="feedback"]');
   await page.selectOption('#fbType', 'feature');
@@ -234,6 +242,15 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
     return { issues, mode: S.mode, people: S.people };
   });
   console.log('round-trip diff:', JSON.stringify(diff, null, 1));
+  // the blank template has names but no saved people: importing it must keep the names
+  const p3 = await ctx.newPage(); p3.setDefaultTimeout(30000);
+  p3.on('pageerror', e => errors.push('p3 pageerror: ' + e.message));
+  await p3.goto(url);
+  await p3.setInputFiles('#fileIn', tpl);
+  await p3.waitForFunction(() => S.view === 'summary');
+  const tplPeople = await p3.evaluate(() => ({ people:S.people, book:S.book.map(p => p.name) }));
+  const tplOk = tplPeople.people.length > 0 && JSON.stringify(tplPeople.people) === JSON.stringify(tplPeople.book);
+  console.log('template keeps names:', tplOk, JSON.stringify(tplPeople));
 
   // emotional question band leads straight into a form
   const qp = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -282,6 +299,7 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
   if (!setupClean) failures.push('setup still asks for names or shared details');
   if (!sharedOk) failures.push('shared details page missing');
   if (!bookOk) failures.push('people book / pick saved people broken');
+  if (!tplOk) failures.push('importing the blank template loses its names');
   if (!qrOk) failures.push('UPI QR image did not render');
   if (!socialOk) failures.push('social links missing on the support screen');
   if (failures.length) { console.error('FAILED\n- ' + failures.join('\n- ')); process.exit(1); }
