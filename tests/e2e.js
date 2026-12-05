@@ -92,7 +92,20 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
   await page.fill('#glossQ', 'depositor');
   console.log('glossary visible items:', await page.$$eval('.gloss > div', d => d.filter(x => !x.hidden).map(x => x.querySelector('dt').textContent)));
   await page.click('[data-v="find"]');
+  // Find my details: start cards open their guide, screenshots render, queries copy, print checklist
+  await page.click('[data-act="openGuide"][data-g="mf"]');
+  const findOk = await page.evaluate(async () => {
+    const open = document.querySelector('#g-mf').open;
+    const imgs = [...document.querySelectorAll('.guide .shot img')];
+    for (const d of document.querySelectorAll('.guide')) d.open = true;
+    await Promise.all(imgs.map(i => i.decode().catch(() => null)));
+    return { open, guides:document.querySelectorAll('.guide').length, shots:imgs.filter(i => i.naturalWidth > 500).length,
+      queries:document.querySelectorAll('[data-act="copyQuery"]').length, printItems:document.querySelectorAll('#printList li').length,
+      credit:/credit report/i.test(document.querySelector('main').textContent) };
+  });
+  console.log('find page:', JSON.stringify(findOk));
   await page.screenshot({ path: OUT + '/12-find.png', fullPage: true });
+  await page.evaluate(() => { document.querySelectorAll('.guide').forEach(d => d.open = false); });
   await page.click('[data-v="cat:bank"]');
   await page.click('.card [data-act="edit"]');
   await page.click('details.more summary');
@@ -299,6 +312,7 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
   if (!setupClean) failures.push('setup still asks for names or shared details');
   if (!sharedOk) failures.push('shared details page missing');
   if (!bookOk) failures.push('people book / pick saved people broken');
+  if (!(findOk.open && findOk.guides === 6 && findOk.shots === 3 && findOk.queries === 8 && findOk.printItems === 13 && !findOk.credit)) failures.push('find my details page incomplete');
   if (!tplOk) failures.push('importing the blank template loses its names');
   if (!qrOk) failures.push('UPI QR image did not render');
   if (!socialOk) failures.push('social links missing on the support screen');

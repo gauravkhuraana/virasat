@@ -337,6 +337,45 @@ details.find p{font-size:.8rem;color:var(--ink);background:var(--surface-2);bord
 .map label{font-size:.88rem;font-weight:600;color:var(--ink)}
 .map select,.map input{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:.4em .6em;width:100%;min-width:0}
 .sheet.wide{max-width:760px}
+.shot-btn{all:unset;display:block;cursor:zoom-in;width:100%}
+.shot-btn:focus-visible img{outline:3px solid var(--marigold);outline-offset:2px}
+.shot-zoom{position:fixed;inset:0;z-index:80;background:rgba(10,20,22,.97);overflow:auto;padding:1rem;display:flex;flex-direction:column;align-items:flex-start;gap:.7rem}
+.shot-zoom .btn{position:sticky;top:0;left:0}
+.shot-zoom img{display:block;max-width:none;width:auto;margin:0 auto;border-radius:var(--r);background:#fff}
+.shot-zoom p{color:#fff;max-width:60ch;margin:0 auto}
+.fstart h3,.guides h3,.inbox h3,.printlist h3{font-family:var(--f-display);font-size:1.25rem;margin:1.6rem 0 .6rem}
+.fstart ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.7rem;counter-reset:fs}
+.fstart li{counter-increment:fs}
+.fcard{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:.3rem;height:100%;width:100%;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--marigold);border-radius:var(--r);padding:.9rem 1rem}
+.fcard b::before{content:counter(fs) ". ";color:var(--marigold)}
+.fcard span{color:var(--muted);font-size:.92rem}.fcard small{font-weight:600;color:var(--peacock);font-size:.85rem}
+.fcard:hover,.fcard:focus-visible{border-color:var(--marigold);outline:none}
+.guide{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin-bottom:.6rem}
+.guide summary{cursor:pointer;padding:.85rem 1rem;list-style:none;display:flex;gap:.6rem;align-items:center}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::before{content:'+';font-weight:700;width:1.2rem;color:var(--marigold);flex:none}
+.guide[open] summary::before{content:'\2212'}
+.guide summary span{display:grid;gap:.15rem}.guide summary small{color:var(--muted);font-size:.88rem}
+.guide-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:1.2rem;padding:0 1rem 1rem 2.8rem}
+.guide-b.noshot{grid-template-columns:minmax(0,1fr)}
+.gsteps{padding-left:1.2rem;display:grid;gap:.45rem;max-width:62ch}
+.gafter{margin-top:.7rem;max-width:62ch}
+.guide .links{margin-top:.8rem;display:flex;flex-wrap:wrap;gap:.45rem 1.2rem;font-weight:600}
+.guide .shot{margin:0}.guide .shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.guide .shot figcaption{color:var(--muted);font-size:.86rem;margin-top:.35rem}
+@media (max-width:860px){.guide-b{grid-template-columns:minmax(0,1fr);padding-left:1rem}}
+.inbox>p,.printlist p{color:var(--muted);max-width:70ch}
+.qlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.5rem;margin-top:.7rem}
+.q{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:.25rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:.6rem .8rem}
+.q code{font-size:.86rem;word-break:break-word}.q span{color:var(--muted);font-size:.85rem}
+.q:hover,.q:focus-visible{border-color:var(--marigold);outline:none}
+.pl-h{display:flex;gap:1rem;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.printlist ul{list-style:none;padding:0;margin:.8rem 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.45rem 1.2rem}
+.printlist li{display:flex;gap:.55rem;align-items:flex-start}
+.printlist .box{flex:none;width:1rem;height:1rem;border:2px solid var(--ink);border-radius:3px;margin-top:.2rem}
+@media print{html.print-list body *{visibility:hidden}html.print-list #printList,html.print-list #printList *{visibility:visible}
+  html.print-list #printList{position:absolute;inset:0 0 auto 0;padding:1cm}html.print-list #printList .btn{display:none}
+  html.print-list .printlist ul{grid-template-columns:1fr}}
 .sources{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.7rem}
 .src{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:.9rem 1rem;display:grid;gap:.35rem;align-content:start}
 .src h3{font-family:var(--f-body);font-weight:700;font-size:1rem}
@@ -942,7 +981,7 @@ const NOMINATE = {
  digital:{ t:'Google: set up Inactive Account Manager to choose who gets your data. Apple: add a Legacy Contact in Settings under your name. Facebook: choose a legacy contact in Memorialisation settings.', l:[['Google Inactive Account Manager','https://myaccount.google.com/inactive'],['Apple Legacy Contact','https://support.apple.com/102631']] },
 };
 for (const c of CATS) c.nominate = NOMINATE[c.id] ? { t:NOMINATE[c.id].t, l:NOMINATE[c.id].l || [], shot:NOMINATE[c.id].shot || null } : null;
-const shotHtml = sh => sh ? `<figure class="shot"><img src="${sh.src}" alt="${esc(sh.alt)}" decoding="async"><figcaption>${esc(sh.cap)}</figcaption></figure>` : '';
+const shotHtml = sh => sh ? `<figure class="shot"><button type="button" class="shot-btn" data-act="zoomShot" aria-label="Show this screenshot full size"><img src="${sh.src}" alt="${esc(sh.alt)}" decoding="async"></button><figcaption>${esc(sh.cap)} <span class="shot-hint">Tap to enlarge.</span></figcaption></figure>` : '';
 
 const GLOSS = {
  'AIS':'Annual Information Statement on the income tax portal. It shows interest, dividends and investment transactions reported against your PAN, so it reveals accounts you may have forgotten.',
@@ -1000,16 +1039,95 @@ const GLOSS = {
  'ULIP':'Unit Linked Insurance Plan: a policy that combines life cover with market investment.',
 };
 
-const MASTER = [
- { t:'Annual Information Statement (AIS)', w:'Income tax portal, under AIS after you log in', c:'Bank accounts, FDs, dividends, mutual fund and share transactions', d:'Shows money reported against your PAN, so forgotten accounts that paid interest show up here.', u:'https://www.incometax.gov.in' },
- { t:'Mutual fund CAS', w:'MF Central or CAMS', c:'Every mutual fund folio and scheme, across fund houses', d:'Request a detailed statement with your PAN and email. It arrives as a password-protected PDF.', u:'https://www.mfcentral.com' },
- { t:'Depository CAS', w:'Email from CDSL or NSDL', c:'Every demat account, share, ETF and bond held in demat', d:'Sent to your registered email. Search your inbox for "CAS".' },
- { t:'Credit report', w:'CIBIL or Experian, free once a year', c:'Every loan and credit card in your name', d:'Also shows old cards and loans you may have forgotten.', u:'https://www.cibil.com' },
- { t:'EPFO member portal', w:'Log in with your UAN, or use the UMANG app', c:'PF from every employer, pension and nominee details', d:'The passbook lists contributions employer by employer.', u:'https://unifiedportal-mem.epfindia.gov.in' },
- { t:'DigiLocker', w:'DigiLocker app or website', c:'PAN, Aadhaar, driving licence, vehicle RC, some insurance policies', d:'Government-issued copies your family can also rely on.', u:'https://www.digilocker.gov.in' },
- { t:'RBI UDGAM', w:'RBI\'s unclaimed deposits portal', c:'Deposits already unclaimed for 10 years or more', d:'Search by name across many banks.', u:'https://udgam.rbi.org.in' },
- { t:'Bank statements', w:'Net banking, last 12 months', c:'Insurance premiums, SIPs, loan EMIs, locker rent', d:'Look for recurring debits (NACH, ECS, SI). Each one points to a policy, fund or loan.' },
- { t:'Your email inbox', w:'Search "policy", "premium receipt", "folio", "allotment"', c:'Policies bought online, investments, subscriptions', d:'Most institutions send a welcome letter or statement by email.' },
+// Find my details: step-by-step guides with click-paths checked on the official sites (Dec 2026).
+// Screenshots live in help/ and are inlined by build.js. Steps use ' > ' between menu items.
+const FIND_START = [
+  { g:'mf', t:'Get one statement of all your mutual funds', d:'A free PDF from CAMS lists every fund and folio under your PAN, even old ones.', time:'5 min, PDF by email' },
+  { g:'demat', t:'Download your shares and demat holdings', d:'One statement from CDSL or NSDL, or a holdings file from your broker app.', time:'5 min' },
+  { g:'epf', t:'Note your UAN from a salary slip', d:'Your 12-digit EPF number is printed on most payslips. It opens your PF passbook.', time:'2 min' },
+];
+const GUIDES = [
+ { id:'mf', t:'Mutual funds', finds:'Every fund, folio and nominee status under your PAN, across all fund houses.',
+   steps:[
+     'Open camsonline.com and go to MF Investors > Statements > CAS - CAMS+KFintech (or use the link below).',
+     'Statement type: choose Detailed (1).',
+     'Period: choose Specific Period (2) and move the From date (3) as far back as it goes, so old investments show up too.',
+     'Folio listing: choose With zero balance folios (4). This also lists funds you sold or forgot.',
+     'Email: enter the email your funds are registered with (5). PAN is optional.',
+     'Make up a password for the PDF (6): 8 to 15 characters, starting with a letter, with a capital letter, a number and one of @ # $ * _. Remember it: the PDF opens only with this password.',
+     'Submit (7). The PDF usually arrives within minutes, sometimes up to a day.' ],
+   shot:{ src:'@HELPIMG:find-cams-cas.webp@', alt:'CAMS consolidated account statement form with Detailed, Specific Period, With zero balance folios, email and password marked', cap:'The CAMS form. Numbers match the steps on the left.' },
+   after:'Open the PDF and copy each fund house, folio number and nominee status into the Mutual funds category. Funds bought through a demat account (for example on Zerodha Coin) may show in the demat statement instead.',
+   links:[['CAMS: request the statement','https://www.camsonline.com/Investors/Statements/Consolidated-Account-Statement'],['KFintech: same statement','https://mfs.kfintech.com/investor/General/ConsolidatedAccountStatement'],['MF Central: view online','https://www.mfcentral.com']] },
+ { id:'demat', t:'Shares, ETFs and demat accounts', finds:'Every demat account under your PAN and what it holds, plus your broker’s holdings file.',
+   steps:[
+     'Find your BO ID: the 16-digit demat account number shown in your broker app under Profile or Account.',
+     'If your demat account is with CDSL (most discount brokers), open cdslindia.com/cas/logincas.aspx and enter PAN, BO ID and date of birth (1). Download the latest statement. It opens with your PAN in capital letters.',
+     'With NSDL, register on NSDL IDeAS (eservices.nsdl.com) or the NSDL SPEED-e app with your demat details, then download the e-CAS there.',
+     'No time for that? DigiLocker has it too: search for CDSL and open Consolidated Account Statement.',
+     'Broker holdings file, Zerodha: Console > Portfolio > Holdings > XLSX beside Download. In the Kite app: tap your user ID > Portfolio under Console > XLSX.',
+     'Groww: Profile > Reports > Stock Holding Statement. Upstox: Profile > My account > Reports > Holdings report, pick the date and tap Get Report.' ],
+   shot:{ src:'@HELPIMG:find-cdsl-cas.webp@', alt:'CDSL CAS login page asking for PAN, BO ID and date of birth', cap:'CDSL’s statement page. It needs only PAN, BO ID and date of birth.' },
+   after:'The holdings file can go into Shares & ETFs (holdings) with "Import CSV or Excel". Add the broker and BO ID under Demat & broking.',
+   links:[['CDSL statement (CAS)','https://www.cdslindia.com/cas/logincas.aspx'],['NSDL IDeAS','https://eservices.nsdl.com'],['Zerodha Console','https://console.zerodha.com/portfolio/holdings']] },
+ { id:'epf', t:'Provident fund (EPF) and UAN', finds:'Your UAN, the PF balance from every employer, and the page your family uses to claim.',
+   steps:[
+     'Look at any salary slip. Most employers print the UAN (12 digits) and the PF number on it. HR can also tell you.',
+     'Lost it? On the EPFO member portal, open Know Your UAN (1) and verify with your registered mobile. The UAN comes by SMS.',
+     'See the balance from every employer: log in to passbook.epfindia.gov.in with UAN and password, or in the UMANG app open EPFO > View Passbook.',
+     'For your family: the same portal has Death Claim filing by Nominee (2). Write the UAN in Virasat so they can start there.' ],
+   shot:{ src:'@HELPIMG:find-epfo-uan.webp@', alt:'EPFO member portal tiles with Know Your UAN and Death Claim filing by Nominee marked', cap:'EPFO member portal. (1) finds your UAN, (2) is where a nominee claims.' },
+   after:'Add the UAN under EPF, NPS & pension, and note each employer’s PF number if you have them.',
+   links:[['EPFO member portal','https://unifiedportal-mem.epfindia.gov.in/memberinterface/'],['EPF passbook','https://passbook.epfindia.gov.in']] },
+ { id:'bank', t:'Bank accounts and fixed deposits', finds:'Every account and FD that earned interest, including ones you forgot.',
+   steps:[
+     'Log in to incometax.gov.in and open Services > Annual Information Statement (AIS), then Proceed and the AIS tile.',
+     'Pick a financial year. Savings interest and FD interest are listed by bank, so each bank that paid you shows up.',
+     'Download the PDF (it is password protected) to keep with your papers.',
+     'In each bank’s net banking, open the account list and the deposits section to note account and FD numbers.',
+     'Very old deposits that were never claimed can be searched on RBI UDGAM by name.' ],
+   after:'Add each account in Bank accounts and each FD in Fixed & recurring deposits.',
+   links:[['Income tax portal','https://www.incometax.gov.in'],['RBI UDGAM','https://udgam.rbi.org.in']] },
+ { id:'ins', t:'Life and health insurance', finds:'Policies you pay for, even ones bought through an agent or employer.',
+   steps:[
+     'Open your tax declarations: the life insurance (80C) and health insurance (80D) proofs you gave your employer list each policy number.',
+     'Scan the last 12 months of bank and credit card statements for yearly or monthly premium debits.',
+     'LIC policies: add them in the My LIC app or LIC customer portal with the policy number to see all of them together.',
+     'Ask HR for the group health or group term cover from your employer. It ends when you leave the job.' ],
+   after:'Add each policy under Life, Term or Health insurance. The life insurance page shows where the sum assured and due date are printed on a receipt.',
+   links:[['LIC customer portal','https://licindia.in']] },
+ { id:'more', t:'NPS, PPF, property and loans', finds:'The rest, in a few quick checks.',
+   steps:[
+     'NPS: the PRAN card or any NPS statement has your 12-digit PRAN. Search your email for "PRAN".',
+     'PPF and Sukanya: look in net banking under deposits or investments, or the passbook if opened at a post office.',
+     'Property: the registered sale deed and the latest property tax receipt. Note where the originals are kept.',
+     'Loans: the sanction letter and the latest loan statement in net banking. A home loan bank holds the original property papers until it is closed.' ],
+   links:[['DigiLocker','https://www.digilocker.gov.in']] },
+];
+const INBOX = [
+  ['"consolidated account statement" has:attachment', 'Mutual fund and demat statements (CAS)'],
+  ['from:(camsonline.com OR kfintech.com)', 'Mails from the mutual fund registrars: folios, SIPs, redemptions'],
+  ['"contract note"', 'Every broker you have bought or sold shares with'],
+  ['"premium receipt" OR "premium paid" OR "policy document"', 'Insurance policies and premiums'],
+  ['subject:(payslip OR "salary slip") has:attachment', 'Salary slips, which show your UAN'],
+  ['"fixed deposit" OR "FD receipt" OR "deposit advice"', 'Fixed deposits'],
+  ['allotment', 'IPOs, bonds and gold bonds you were allotted'],
+  ['PRAN', 'NPS'],
+];
+const PRINT_LIST = [
+  ['This Virasat list', 'Print the PDF export, sign and date it. Redo it once a year.'],
+  ['Mutual fund statement (CAS)', 'The latest detailed one from CAMS.'],
+  ['Demat statement or holdings file', 'From CDSL, NSDL or your broker.'],
+  ['First page of each policy', 'The policy schedule, with the last premium receipt.'],
+  ['EPF passbook', 'Latest page, with the UAN written on top.'],
+  ['FD receipts', 'One per deposit.'],
+  ['Bank account proof', 'Passbook front page or a cancelled cheque for each account.'],
+  ['PPF passbook and NPS PRAN card', 'Copies are fine.'],
+  ['Property papers', 'A copy of the sale deed and the latest tax receipt. Note where originals are.'],
+  ['Loan papers', 'Sanction letter and latest statement.'],
+  ['Locker details', 'Bank, branch, locker number and where the key is.'],
+  ['PAN and Aadhaar copies', 'For you and each nominee.'],
+  ['Where the will is', 'Write down where the original is kept. Don’t keep the only copy in this file.'],
 ];
 
 const DEFAULT_COMMON = ['nominee','contactPerson','contactPhone','mobile','email','docs','link','notes'];
@@ -1643,6 +1761,9 @@ async function buildWorkbook(st){
     ['Lock this file with a password: in Excel on Windows, File > Info > Protect Workbook > Encrypt with Password.', ''],
     ['Tell the password to one or two people you trust, or keep it in a sealed envelope with your will.', ''],
     ['', ''],
+    ['Keep these on paper too', 'h'],
+    ...PRINT_LIST.map(([t, d]) => [`[ ] ${t}: ${d}`, '']),
+    ['', ''],
     ['Keep it current', 'h'],
     ['Update it once a year. Open Virasat in a browser, choose "Import my data", make changes and export again. You can also edit this file directly.', ''],
     ['', ''],
@@ -1971,6 +2092,14 @@ const ACTIONS = {
   privacy: privacySheet,
   close: closeSheet,
   mode(b){ S.mode = b.dataset.mode; if (S.mode === 'family' && !S.people.length) S.people = []; render(); },
+  zoomShot(b){ const img = b.querySelector('img'), cap = b.closest('.shot').querySelector('figcaption');
+    const z = document.createElement('div'); z.className = 'shot-zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Screenshot, full size');
+    z.innerHTML = `<button type="button" class="btn small" data-act="closeShot">Close</button><img src="${img.src}" alt="${esc(img.alt)}"><p>${esc(cap.firstChild.textContent.trim())}</p>`;
+    document.body.appendChild(z); z.querySelector('button').focus(); },
+  closeShot(){ document.querySelectorAll('.shot-zoom').forEach(z => z.remove()); },
+  openGuide(b){ const d = $('#g-' + b.dataset.g); if (!d) return; d.open = true; d.scrollIntoView({ behavior:'smooth', block:'start' }); },
+  copyQuery(b){ copyText(b.dataset.q, 'Copied. Paste it into your email search box.'); },
+  printList(){ document.documentElement.classList.add('print-list'); const done = () => { document.documentElement.classList.remove('print-list'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); print(); },
   addBook(){ S.book.push({ name:'', rel:S.book.length ? '' : 'Self', dob:'', mobile:'', email:'' }); render(); const n = document.querySelectorAll('[data-bk="name"]'); if (n.length) n[n.length - 1].focus(); },
   rmBook(b){ S.book.splice(+b.dataset.i, 1); syncPeople(); markDirty(); render(); },
   pick(b){ const p = b.dataset.p; S.cats = new Set(p === 'all' ? CATS.map(c => c.id) : p === 'common' ? COMMON_PICKS : []);
@@ -2352,10 +2481,23 @@ function commonBlock(){
     : 'Listing for your parents or spouse too, or keeping scans in one folder? Add these once. '}<button class="btn small ghost" data-act="view" data-v="shared">${has ? 'Change' : 'Set it up'}</button></span></div>`;
 }
 function renderFind(){
+  const ext = ([l, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(l)} &#8599;</a>`;
+  const guide = g => `<details class="guide" id="g-${g.id}"><summary><span><b>${esc(g.t)}</b><small>${esc(g.finds)}</small></span></summary>
+    <div class="guide-b${g.shot ? '' : ' noshot'}"><div><ol class="gsteps">${g.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      ${g.after ? `<p class="gafter"><b>Then:</b> ${esc(g.after)}</p>` : ''}
+      ${g.links.length ? `<div class="links">${g.links.map(ext).join('')}</div>` : ''}</div>
+      ${shotHtml(g.shot)}</div></details>`;
   return `<div class="cat-h"><div class="eyebrow">Help</div><h2>Find my details</h2>
-    <p>Not sure what you own? These sources list most of it under your PAN, so you can fill Virasat in one sitting. Each category also has its own "Where to find these details" steps.</p></div>
-  <div class="sources">${MASTER.map(m => `<article class="src"><h3>${esc(m.t)}</h3><p class="where">${esc(m.w)}</p><p>${esc(m.d)}</p><p class="covers"><b>Finds:</b> ${esc(m.c)}</p>${m.u ? `<a href="${m.u}" target="_blank" rel="noopener noreferrer">Open ${esc(m.u.replace(/^https:\/\/(www\.)?/, ''))} &#8599;</a>` : ''}</article>`).join('')}</div>
-  <p class="note" style="margin-top:1rem">These links go to official sites and open in a new tab. Virasat sends nothing to them.</p>`;
+    <p>Not sure what you own, or where a number is written? Start with the three steps below: together they turn up most of what is in your name. Then go through the guides one by one. Each category also has its own "Where to find these details" steps.</p></div>
+  <section class="fstart"><h3>Start here</h3><ol>${FIND_START.map(x => `<li><button type="button" class="fcard" data-act="openGuide" data-g="${x.g}"><b>${esc(x.t)}</b><span>${esc(x.d)}</span><small>${esc(x.time)} · Show me how &#8594;</small></button></li>`).join('')}</ol></section>
+  <section class="guides"><h3>Step-by-step guides</h3>${GUIDES.map(guide).join('')}</section>
+  <section class="inbox"><h3>Search your email</h3><p>Searching for just "CAS" brings up noise. These searches work in Gmail. Tap one to copy it, then paste it into the search box.</p>
+    <div class="qlist">${INBOX.map(([q, w]) => `<button type="button" class="q" data-act="copyQuery" data-q="${esc(q)}"><code>${esc(q)}</code><span>${esc(w)}</span></button>`).join('')}</div></section>
+  <section class="printlist" id="printList"><div class="pl-h"><div><h3>Download and print</h3><p>Keep a paper file next to this list. If a phone is lost or a password forgotten, your family can still start from paper.</p></div>
+    <button type="button" class="btn" data-act="printList">Print this checklist</button></div>
+    <ul>${PRINT_LIST.map(([t, d]) => `<li><span class="box" aria-hidden="true"></span><span><b>${esc(t)}</b> ${esc(d)}</span></li>`).join('')}</ul>
+    <p class="note">No passwords or PINs on paper. Keep the file where your family can find it, and tell them where it is.</p></section>
+  <p class="note" style="margin-top:1rem">Links go to official sites and open in a new tab. Virasat sends nothing to them. Screenshots were taken from those sites in December 2026; menus can move a little over time.</p>`;
 }
 function renderGlossary(){
   const keys = Object.keys(GLOSS).sort((a, b) => a.localeCompare(b));
@@ -2434,7 +2576,7 @@ document.addEventListener('submit', e => {
   if (form.dataset.form === 'id') { const L = form.dataset.list, i = form.querySelector('input'), v = i.value.trim();
     if (v && !S.ids[L].includes(v)) S.ids[L].push(v); render(); const n = $(`form[data-list="${L}"] input`); if (n) n.focus(); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#overlay').hidden) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if ($('.shot-zoom')) { ACTIONS.closeShot(); return; } if (!$('#overlay').hidden) closeSheet(); });
 $('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay') closeSheet(); });
 window.addEventListener('beforeunload', e => { if (S.dirty && !S.sample) { e.preventDefault(); e.returnValue = ''; } });
 
