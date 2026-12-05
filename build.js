@@ -2,7 +2,10 @@
 //  dist/index.html       -> page body for the Claude artifact preview (libraries from cdnjs)
 //  dist/site/index.html  -> the deployable page: libraries inlined, strict CSP that blocks all outgoing requests
 const fs = require('fs');
-const src = fs.readFileSync('src/virasat.src.html', 'utf8');
+// Help screenshots in help/ are inlined as data: URIs (img-src allows data:), so the page stays one file.
+// In the source, write @HELPIMG:file.webp@ where the image URL goes.
+const src = fs.readFileSync('src/virasat.src.html', 'utf8')
+  .replace(/@HELPIMG:([\w.-]+)@/g, (_, f) => `data:image/webp;base64,${fs.readFileSync('help/' + f).toString('base64')}`);
 fs.mkdirSync('dist', { recursive: true });
 
 const FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
