@@ -300,7 +300,8 @@ footer .site:hover{text-decoration:underline}
 .nom-h .nom-legal{color:var(--ink);background:var(--surface);border-radius:6px;padding:.4rem .6rem;margin-top:.4rem}
 .nom-row{display:grid;gap:.4rem}
 .nom-row-h{display:none;align-items:center;gap:.8rem;font-size:.85rem}
-.nom-block.multi .nom-row-h{display:flex}
+.nom-block.multi .nom-row-h,.nom-row-h.has-pick{display:flex}
+.nom-block:not(.multi) .nom-row-h b{display:none}
 .nom-row + .nom-row{border-top:1px dashed var(--line);padding-top:.7rem}
 .nom-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.8fr);gap:.6rem .8rem}
 .nom-block:not(.multi) .nom-grid > .field:nth-child(4){display:none}
@@ -330,6 +331,12 @@ footer .site:hover{text-decoration:underline}
 .term[aria-expanded="true"]{background:var(--peacock);color:var(--peacock-ink);border-style:solid}
 .term-box{background:var(--peacock-soft);border-radius:8px;padding:.6rem .8rem;font-size:.9rem;max-width:70ch}
 .term-box b{color:var(--peacock)}
+.book{display:grid;gap:.75rem;margin-bottom:.8rem;max-width:68rem}
+.book-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:.6rem .8rem;align-items:start;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:.7rem .8rem}
+.book-row .field:nth-child(5){grid-column:2/4}
+.book-row .linkbtn{grid-column:1/-1;justify-self:end;font-size:.85rem}
+@media (max-width:860px){.book-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.book-row .field:first-child,.book-row .field:nth-child(4),.book-row .field:nth-child(5){grid-column:1/-1}}
+.nom-pick{max-width:16rem;font-size:.88rem;padding:.25rem .4rem}
 .findbox{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:.75rem 1rem;margin-bottom:1rem}
 .findbox summary{cursor:pointer;font-weight:650;color:var(--peacock)}
 .findbox ol{margin:.6rem 0 .2rem;padding-left:1.2rem;display:grid;gap:.35rem;color:var(--muted);font-size:.92rem;max-width:75ch}
@@ -1498,7 +1505,7 @@ function allFields(cat, family){
 }
 
 /* ---------- state ---------- */
-const S = { mode:'me', people:[], preparedBy:'', common:{ link:'', docs:'' }, ids:{ mobiles:[], emails:[] }, glossQ:'', cats:new Set(), entries:{}, view:'setup', editing:null, sample:false, dirty:false, upOwner:'', upWindow:'365' };
+const S = { mode:'me', people:[], book:[], preparedBy:'', common:{ link:'', docs:'' }, ids:{ mobiles:[], emails:[] }, glossQ:'', cats:new Set(), entries:{}, view:'setup', editing:null, sample:false, dirty:false, upOwner:'', upWindow:'365' };
 const KIND_LABEL = { asset:'Value', cover:'Cover', debt:'Owed', none:'Detail' };
 const isFamily = () => S.mode === 'family';
 const list = id => (S.entries[id] ||= []);
@@ -1525,6 +1532,20 @@ function parseDMY(s){
   const d = new Date(+m[3], +m[2] - 1, +m[1]);
   return d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? iso(d) : '';
 }
+// People book: each person saved once (name, relationship to you, date of birth, mobiles, emails).
+// Nominee rows and the linked mobile/email fields pick from it. In family mode "Belongs to" lists these names.
+const BOOK_REL = ['Self', ...REL];
+const splitIds = s => String(s || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+const bookPeople = (st = S) => (st.book || []).filter(p => p.name && p.name.trim());
+const findPerson = (name, st = S) => bookPeople(st).find(p => p.name.trim().toLowerCase() === String(name || '').trim().toLowerCase());
+function linkedOpts(list, st = S){
+  const out = [];
+  for (const p of bookPeople(st)) for (const x of splitIds(list === 'emails' ? p.email : p.mobile)) out.push(list === 'emails' ? x : `${p.name.trim()} ${x}`);
+  out.push(...(((st.ids || {})[list]) || []));
+  return [...new Set(out)];
+}
+function syncPeople(st = S){ st.people = [...new Set(bookPeople(st).map(p => p.name.trim()))]; }
+const personLine = p => [p.name.trim() + (p.rel ? ` (${p.rel})` : ''), p.dob ? 'born ' + fmtDMY(p.dob) : '', ...splitIds(p.mobile), ...splitIds(p.email)].filter(Boolean).join(', ');
 const maskDMY = s => { const d = String(s).replace(/\D/g, '').slice(0, 8); return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('-'); };
 const daysBetween = (a, b) => Math.round((b - a) / 86400000);
 function addMonths(d, n){
@@ -1630,21 +1651,35 @@ function idList(list, label, hint, ph){
   return `<div class="field"><label for="in-${list}">${esc(label)}</label><p class="hint">${esc(hint)}</p><div class="people">${L.map((x, i) => `<span class="chip">${esc(x)}<button data-act="rmId" data-list="${list}" data-i="${i}" aria-label="Remove ${esc(x)}">×</button></span>`).join('')}
     <form class="inline-add" data-form="id" data-list="${list}"><input id="in-${list}" type="${list === 'emails' ? 'email' : 'text'}" autocomplete="off" placeholder="${esc(ph)}"><button class="btn" type="submit">Add</button></form></div></div>`;
 }
+function bookSection(){
+  const rows = (S.book.length ? S.book : []).map((p, i) => `<div class="book-row" data-bi="${i}">
+      <div class="field"><label for="bk-name-${i}">Name</label><input id="bk-name-${i}" data-bk="name" autocomplete="off" value="${esc(p.name)}" placeholder="Full name"></div>
+      <div class="field"><label for="bk-rel-${i}">Relationship to you</label><select id="bk-rel-${i}" data-bk="rel"><option value="">Choose</option>${[...BOOK_REL, ...(p.rel && !BOOK_REL.includes(p.rel) ? [p.rel] : [])].map(o => `<option ${o === p.rel ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>
+      <div class="field"><label for="bk-dob-${i}">Date of birth</label><input id="bk-dob-${i}" data-bk="dob" data-dmy inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD-MM-YYYY" value="${esc(fmtDMY(p.dob))}"><p class="warn" data-bkwarn hidden></p></div>
+      <div class="field"><label for="bk-mobile-${i}">Mobile</label><input id="bk-mobile-${i}" data-bk="mobile" type="tel" autocomplete="off" value="${esc(p.mobile)}" placeholder="98100 00011"></div>
+      <div class="field"><label for="bk-email-${i}">Email</label><input id="bk-email-${i}" data-bk="email" type="email" autocomplete="off" value="${esc(p.email)}" placeholder="name@example.com"></div>
+      <button type="button" class="linkbtn" data-act="rmBook" data-i="${i}" aria-label="Remove ${esc(p.name || 'this person')}">Remove</button>
+    </div>`).join('');
+  return `<section class="step" id="book">
+    <div class="step-h"><div class="k">People</div><h2>Fill once, pick everywhere</h2><p>Add yourself and the people who are your nominees or hold accounts. Every nominee, mobile and email field can then pick them instead of you typing the same details again. More than one number or email? Separate them with commas.</p></div>
+    <div><div class="book">${rows || '<p class="muted">Nobody saved yet. People you type as a nominee in any entry are also added here.</p>'}</div>
+    <button type="button" class="btn" data-act="addBook">+ Add a person</button></div>
+  </section>`;
+}
 function renderShared(){
   return `<div class="cat-h"><div class="eyebrow">Optional</div><h2>Family & shared details</h2>
     <p>All of this is optional and stays on your phone or computer like everything else. It makes the file more useful for your family.</p></div>
   <section class="step">
-    <div class="step-h"><div class="k">People</div><h2>Who is this list for?</h2><p>For a family, each entry gets a "Belongs to" field you can filter by.</p></div>
+    <div class="step-h"><div class="k">For</div><h2>Who is this list for?</h2><p>For a family, each entry gets a "Belongs to" field you can filter by. It lists the people saved below.</p></div>
     <div>
       <div class="seg" role="group" aria-label="Who is this for">
         <button data-act="mode" data-mode="me" aria-pressed="${!isFamily()}">Just me</button>
         <button data-act="mode" data-mode="family" aria-pressed="${isFamily()}">My family</button>
       </div>
-      ${isFamily() ? `<div class="people">${S.people.map((p, i) => `<span class="chip">${esc(p)}<button data-act="rmPerson" data-i="${i}" aria-label="Remove ${esc(p)}">×</button></span>`).join('')}
-        <form class="inline-add" data-form="person"><input id="personIn" placeholder="Add a name, e.g. Papa" aria-label="Add a family member"><button class="btn" type="submit">Add</button></form></div>` : ''}
       <div style="margin-top:1rem;max-width:22rem" class="field"><label for="preparedBy">Your name (shown on the file)</label><input class="name-in" id="preparedBy" value="${esc(S.preparedBy)}" placeholder="Optional"></div>
     </div>
   </section>
+  ${bookSection()}
   <section class="step">
     <div class="step-h"><div class="k">Shared</div><h2>Papers, phones and email</h2><p>Set these once. Any entry that leaves them blank uses these.</p></div>
     <div><div class="grid" style="max-width:46rem">
@@ -1652,8 +1687,8 @@ function renderShared(){
       <div class="field"><label for="commonDocs">Where the original papers are kept</label><input class="name-in" id="commonDocs" autocomplete="off" value="${esc(S.common.docs)}" placeholder="Steel almirah, bedroom, blue file"></div>
     </div>
     <div class="idlists">
-      ${idList('mobiles', 'Mobile numbers linked to accounts', 'Banks and apps send OTPs here. Your family should keep these SIMs active.', 'Add a number, e.g. Ramesh 98100 00011')}
-      ${idList('emails', 'Email addresses linked to accounts', 'Statements and policy documents arrive here. Add each one you use.', 'Add an email')}
+      ${idList('mobiles', 'Other mobile numbers linked to accounts', 'Numbers saved with a person above are already included. Banks and apps send OTPs to these, so your family should keep the SIMs active.', 'Add a number, e.g. Office 98100 00099')}
+      ${idList('emails', 'Other email addresses linked to accounts', 'Emails saved with a person above are already included. Add any other address that gets statements.', 'Add an email')}
     </div></div>
   </section>
   <div class="go"><button class="btn primary" data-act="view" data-v="summary">Done</button></div>`;
@@ -1803,14 +1838,16 @@ function nomineeBlock(e){
   const filled = i => NOM_PARTS.some(p => e[nomKey(i, p)]);
   let shown = 1; for (let i = 2; i <= NOM_MAX; i++) if (filled(i)) shown = i;
   const L = { name:'Name', rel:'Relationship', dob:'Date of birth', share:'Share (%)' };
+  const saved = bookPeople();
   let rows = '';
   for (let i = 1; i <= NOM_MAX; i++) {
-    rows += `<div class="nom-row" data-nom="${i}" ${i <= shown ? '' : 'hidden'}><div class="nom-row-h"><b>Nominee ${i}</b>${i > 1 ? `<button type="button" class="linkbtn" data-act="rmNom">Remove</button>` : ''}</div>
+    rows += `<div class="nom-row" data-nom="${i}" ${i <= shown ? '' : 'hidden'}><div class="nom-row-h${saved.length ? ' has-pick' : ''}"><b>Nominee ${i}</b>${saved.length ? `<select class="nom-pick" data-pick aria-label="Fill nominee ${i} from saved people"><option value="">Pick a saved person</option>${saved.map(p => `<option value="${esc(p.name)}">${esc(p.name)}${p.rel ? ' · ' + esc(p.rel) : ''}</option>`).join('')}</select>` : ''}${i > 1 ? `<button type="button" class="linkbtn" data-act="rmNom">Remove</button>` : ''}</div>
       <div class="nom-grid">${NOMINEE_FIELDS.filter(f => f.nom === i).map(f => fieldInput(f, e, L[f.part])).join('')}</div></div>`;
   }
   return `<section class="nom-block ${shown > 1 ? 'multi' : ''}" data-nomblock>
     <div class="nom-h"><h4>Nominee</h4><p class="nom-legal"><b>Only fill this if the nominee is registered on the actual account or policy.</b> Writing a name here doesn't make anyone a nominee. It only tells your family who is registered, so they can claim. Not registered yet? See "Add or update the nominee" above.</p><p>The most important detail on this page. With a nominee, your family can usually claim with a death certificate and a form. Without one, they may need a legal heir or succession certificate, which can take months. Add the date of birth too, so your family can check it matches the record.</p></div>
     ${rows}
+    ${saved.length ? '' : `<p class="hint">Tip: save your family once under <button type="button" class="linkbtn" data-act="view" data-v="shared">Family & shared details</button> and pick them here next time. A nominee you type here is saved there for you.</p>`}
     <div class="nom-f"><button type="button" class="btn small" data-act="addNom" ${shown >= NOM_MAX ? 'hidden' : ''}>+ Add another nominee</button><p class="warn" data-nomwarn hidden></p></div>
   </section>`;
 }
@@ -1851,9 +1888,9 @@ function fieldInput(f, e, lbl){
       const opts = [...S.people]; if (v && !opts.includes(v)) opts.push(v);
       input = `<select id="${id}" name="${f.k}"><option value="">Choose</option>${opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`; break; }
     case 'linked': {
-      const L = S.ids[f.list] || [];
+      const L = linkedOpts(f.list);
       if (L.length) { const opts = [...L]; if (v && !opts.includes(v)) opts.push(v);
-        input = `<select id="${id}" name="${f.k}"><option value="">${esc('Default: ' + L[0])}</option>${opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`; }
+        input = `<select id="${id}" name="${f.k}" data-linked="${f.list}"><option value="">${esc('Default: ' + L[0])}</option>${opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}<option value="__new">${f.list === 'emails' ? '+ Add a new email…' : '+ Add a new number…'}</option></select>`; }
       else input = `<input type="${f.list === 'emails' ? 'email' : 'tel'}" id="${id}" name="${f.k}" autocomplete="off" value="${esc(v)}" placeholder="${f.list === 'emails' ? 'name@example.com' : '98100 00011'}">`;
       break; }
     case 'date': input = f.dmy
@@ -2044,8 +2081,8 @@ async function buildWorkbook(st){
   const cats = CATS.filter(c => st.cats.has(c.id));
   const ent = id => st.entries[id] || [];
   const common = st.common || {};
-  const ids = st.ids || { mobiles:[], emails:[] };
-  const meta = { app:'virasat', v:1, mode:st.mode, people:st.people, preparedBy:st.preparedBy, common, ids, cats:cats.map(c => c.id), sheets:{} };
+  const ids = { mobiles:linkedOpts('mobiles', st), emails:linkedOpts('emails', st) }, people = bookPeople(st);
+  const meta = { app:'virasat', v:1, mode:st.mode, people:st.people, book:st.book || [], preparedBy:st.preparedBy, common, ids:st.ids || { mobiles:[], emails:[] }, cats:cats.map(c => c.id), sheets:{} };
 
   // Read me
   const rm = wb.addWorksheet('Read me first', { properties:{ tabColor:{ argb:XL.gold } } });
@@ -2055,6 +2092,7 @@ async function buildWorkbook(st){
     [`Prepared by ${st.preparedBy || 'me'} on ${DATEF.format(new Date())}.`, 'muted'],
     ...(/^https?:\/\//i.test(common.link || '') ? [[common.link, 'link']] : []),
     ...(common.docs ? [[`Original papers are kept at: ${common.docs}`, 'h']] : []),
+    ...(people.length ? [['People', 'h'], ...people.map(p => [personLine(p), ''])] : []),
     ...(ids.mobiles.length ? [[`Mobile numbers that get OTPs (keep these SIMs active): ${ids.mobiles.join(', ')}`, 'h']] : []),
     ...(ids.emails.length ? [[`Linked email addresses: ${ids.emails.join(', ')}`, 'h']] : []),
     ...(common.link || common.docs || ids.mobiles.length || ids.emails.length ? [['Where a row leaves these blank, the ones above apply.', 'muted']] : []),
@@ -2136,7 +2174,7 @@ async function buildWorkbook(st){
       if (f.t === 'date') col.numFmt = f.dmy ? 'dd-mm-yyyy' : NUMFMT_DATE;
       if (f.t === 'money') col.numFmt = NUMFMT_INR;
       if (f.t === 'note') col.alignment = { wrapText:true, vertical:'top' };
-      const opts = f.t === 'select' ? f.o : f.t === 'owner' ? peopleList : f.t === 'linked' ? ((st.ids || {})[f.list] || []) : null;
+      const opts = f.t === 'select' ? f.o : f.t === 'owner' ? peopleList : f.t === 'linked' ? linkedOpts(f.list, st) : null;
       if (opts && opts.length) {
         const ref = listFor(opts);
         const L = colName(i + 1);
@@ -2213,6 +2251,9 @@ async function importXlsx(file){
   let meta = null; const msh = wb.getWorksheet('_virasat');
   if (msh) { try { meta = JSON.parse(String(msh.getCell('A1').value || '')); } catch (_) {} }
   const st = { mode:meta?.mode || 'me', people:[...(meta?.people || [])], preparedBy:meta?.preparedBy || '', common:{ link:meta?.common?.link || '', docs:meta?.common?.docs || '' }, ids:{ mobiles:[...(meta?.ids?.mobiles || [])], emails:[...(meta?.ids?.emails || [])] }, cats:new Set(), entries:{} };
+  // Files from before the people book have only names: turn them into people.
+  st.book = Array.isArray(meta?.book) ? meta.book.map(p => ({ name:String(p.name || ''), rel:String(p.rel || ''), dob:String(p.dob || ''), mobile:String(p.mobile || ''), email:String(p.email || '') }))
+    : st.people.map(name => ({ name, rel:'', dob:'', mobile:'', email:'' }));
   let found = 0, rowsRead = 0; const owners = new Set();
   wb.eachSheet(ws => {
     const catId = meta?.sheets?.[ws.name]?.cat || CATS.find(c => c.sheet.toLowerCase() === ws.name.toLowerCase().trim())?.id;
@@ -2226,13 +2267,14 @@ async function importXlsx(file){
     for (let r = 2; r <= ws.rowCount; r++) {
       const row = ws.getRow(r); const e = { id:uid() }; let any = false;
       for (const [col, f] of cols) { const v = cellToValue(row.getCell(col), f); if (v !== '') { e[f.k] = v; any = true; } }
-      if (any) { out.push(e); rowsRead++; if (e.owner) owners.add(e.owner); for (const f of fields) if (f.t === 'linked' && e[f.k] && !st.ids[f.list].includes(e[f.k])) st.ids[f.list].push(e[f.k]); }
+      if (any) { out.push(e); rowsRead++; if (e.owner) owners.add(e.owner); for (const f of fields) if (f.t === 'linked' && e[f.k] && !linkedOpts(f.list, st).includes(e[f.k])) st.ids[f.list].push(e[f.k]); }
     }
     st.entries[cat.id] = out;
   });
   if (!found) { toast('This isn\'t a Virasat file. Import works only with an Excel file exported from Virasat, or the Virasat template.'); return; }
-  if (owners.size) { st.mode = 'family'; for (const o of owners) if (!st.people.includes(o)) st.people.push(o); }
-  Object.assign(S, { mode:st.mode, people:st.people, preparedBy:st.preparedBy, common:st.common, ids:st.ids, cats:st.cats, entries:st.entries, sample:false, dirty:false, editing:null });
+  if (owners.size) { st.mode = 'family'; for (const o of owners) if (!findPerson(o, st)) st.book.push({ name:o, rel:'', dob:'', mobile:'', email:'' }); }
+  syncPeople(st);
+  Object.assign(S, { mode:st.mode, people:st.people, book:st.book, preparedBy:st.preparedBy, common:st.common, ids:st.ids, cats:st.cats, entries:st.entries, sample:false, dirty:false, editing:null });
   const first = selectedCats().find(c => list(c.id).length);
   S.view = 'summary';
   render();
@@ -2300,7 +2342,11 @@ function sampleState(){
   };
   let n = 0;
   for (const k in E) E[k] = E[k].map(e => ({ id:uid(), ...e, updated:d(-(4 + (n++ * 13) % 330)) }));
-  return { mode:'family', people:[R, Su], preparedBy:'Ramesh Sharma (sample)', common:{ link:'https://drive.google.com/drive/folders/SAMPLE-family-papers', docs:'Blue file, study cupboard' }, ids:{ mobiles:['Ramesh 98100 00011', 'Sunita 98100 00022'], emails:['ramesh.sample@example.com', 'sunita.sample@example.com'] }, cats:new Set(Object.keys(E)), entries:E };
+  const book = [
+    { name:R, rel:'Self', dob:'1982-11-05', mobile:'98100 00011', email:'ramesh.sample@example.com' },
+    { name:Su, rel:'Spouse', dob:'1986-07-14', mobile:'98100 00022', email:'sunita.sample@example.com' },
+    { name:'Aarav Sharma', rel:'Son', dob:'2015-03-02', mobile:'', email:'' }];
+  return { mode:'family', people:[R, Su, 'Aarav Sharma'], book, preparedBy:'Ramesh Sharma (sample)', common:{ link:'https://drive.google.com/drive/folders/SAMPLE-family-papers', docs:'Blue file, study cupboard' }, ids:{ mobiles:[], emails:[] }, cats:new Set(Object.keys(E)), entries:E };
 }
 
 /* ---------- overlay sheets ---------- */
@@ -2354,6 +2400,18 @@ function readForm(form){
   }
   return out;
 }
+// Nominees and linked mobiles/emails typed into an entry are added to the people book / shared lists,
+// so they can be picked in the next entry. Returns what was added, for the toast.
+function learnFrom(cat, data){
+  const added = [];
+  for (let i = 1; i <= NOM_MAX; i++) { const name = (data[nomKey(i, '')] || '').trim(); if (!name) continue;
+    const dob = data[nomKey(i, 'Dob')] || '', rel = data[nomKey(i, 'Rel')] || '', p = findPerson(name);
+    if (!p) { S.book.push({ name, rel:isFamily() ? '' : rel, dob, mobile:'', email:'' }); added.push(name); }
+    else if (!p.dob && dob) p.dob = dob; }
+  for (const f of allFields(cat, isFamily())) if (f.t === 'linked' && data[f.k] && !linkedOpts(f.list).includes(data[f.k])) { S.ids[f.list].push(data[f.k]); added.push(data[f.k]); }
+  if (added.length) syncPeople();
+  return added;
+}
 function saveEntry(form){
   const cat = CAT[form.dataset.cat], data = readForm(form);
   if (data._bad) { const { f, el } = data._bad, nr = el.closest('.nom-row');
@@ -2366,10 +2424,12 @@ function saveEntry(form){
   if (groups.length === 1) delete data[nomKey(1, 'Share')];
   for (const k in data) if (data[k] === '') delete data[k];
   data.updated = iso(today());
+  const learned = learnFrom(cat, data);
   const ed = S.editing;
   if (ed.id === 'new') list(cat.id).unshift({ id:uid(), ...data });
   else { const arr = list(cat.id), i = arr.findIndex(x => x.id === ed.id); if (i >= 0) arr[i] = { id:ed.id, ...data }; }
-  S.editing = null; markDirty(); render(); toast('Saved');
+  S.editing = null; markDirty(); render();
+  toast(learned.length ? `Saved. ${learned.join(', ')} ${learned.length === 1 ? 'is' : 'are'} now in Family & shared details, ready to pick next time.` : 'Saved');
   return true;
 }
 
@@ -2378,10 +2438,11 @@ const ACTIONS = {
   privacy: privacySheet,
   close: closeSheet,
   mode(b){ S.mode = b.dataset.mode; if (S.mode === 'family' && !S.people.length) S.people = []; render(); },
-  rmPerson(b){ S.people.splice(+b.dataset.i, 1); render(); },
+  addBook(){ S.book.push({ name:'', rel:S.book.length ? '' : 'Self', dob:'', mobile:'', email:'' }); render(); const n = document.querySelectorAll('[data-bk="name"]'); if (n.length) n[n.length - 1].focus(); },
+  rmBook(b){ S.book.splice(+b.dataset.i, 1); syncPeople(); markDirty(); render(); },
   pick(b){ const p = b.dataset.p; S.cats = new Set(p === 'all' ? CATS.map(c => c.id) : p === 'common' ? COMMON_PICKS : []);
     for (const c of CATS) if (list(c.id).length) S.cats.add(c.id); render(); },
-  start(){ if (isFamily() && !S.people.length) S.people = [S.preparedBy || 'Me'];
+  start(){ if (isFamily() && !S.people.length) { S.book.push({ name:S.preparedBy || 'Me', rel:'Self', dob:'', mobile:'', email:'' }); syncPeople(); }
     if (!S.cats.size) return; const v = S.view; S.view = selectedCats().some(c => list(c.id).length) ? 'summary' : 'cat:' + selectedCats()[0].id; if (v !== S.view) window.scrollTo(0, 0); render(); },
   view(b){ const v = b.dataset.v; if (!$('#overlay').hidden) closeSheet(); guard(() => { S.editing = null; const was = S.view; S.view = v; render(); const c = $('#content'); if (was === 'setup' || (c && c.getBoundingClientRect().top < 0)) window.scrollTo(0, 0); }); },
   add(){ guard(() => { S.editing = { cat:S.view.slice(4), id:'new', draft:{} }; render(); focusForm(); }); },
@@ -2417,8 +2478,8 @@ const ACTIONS = {
   askPick(b){ askPaused = true; askShow(+b.dataset.i); },
   askGo(){ const a = ASKS[askIdx]; stopAsk(); a.cats.forEach(c => S.cats.add(c)); S.view = 'cat:' + a.cats[0]; S.editing = { cat:a.cats[0], id:'new', draft:{} };
     render(); window.scrollTo(0, 0); focusForm(); toast('Start with one entry. Every field is optional.'); },
-  sample(){ const s = sampleState(); Object.assign(S, { mode:s.mode, people:s.people, preparedBy:s.preparedBy, common:s.common, ids:s.ids, cats:s.cats, entries:s.entries, sample:true, dirty:false, view:'summary', editing:null }); render(); window.scrollTo(0, 0); },
-  fresh(){ Object.assign(S, { mode:'me', people:[], preparedBy:'', common:{ link:'', docs:'' }, ids:{ mobiles:[], emails:[] }, cats:new Set(), entries:{}, sample:false, dirty:false, view:'setup', editing:null }); render(); window.scrollTo(0, 0); },
+  sample(){ const s = sampleState(); Object.assign(S, { mode:s.mode, people:s.people, book:s.book, preparedBy:s.preparedBy, common:s.common, ids:s.ids, cats:s.cats, entries:s.entries, sample:true, dirty:false, view:'summary', editing:null }); render(); window.scrollTo(0, 0); },
+  fresh(){ Object.assign(S, { mode:'me', people:[], book:[], preparedBy:'', common:{ link:'', docs:'' }, ids:{ mobiles:[], emails:[] }, cats:new Set(), entries:{}, sample:false, dirty:false, view:'setup', editing:null }); render(); window.scrollTo(0, 0); },
   async ics(){ const items = upcomingItems().filter(i => i.days >= 0 || i.recurring);
     if (!items.length) { toast('No upcoming dates to export yet.'); return; }
     if (!OFFLINE && window.claude) { openSheet(`<h2 id="sheetTitle">Calendar file</h2><p>This preview can't save .ics files. Use "Add to Google Calendar" on each date instead. On gauravkhurana.com/virasat this button saves all ${items.length} dates as one calendar file.</p><div class="acts"><button class="btn primary" data-act="close">Close</button></div>`); return; }
@@ -2480,8 +2541,8 @@ function buildPdf(st, password){
   para(`Prepared by ${st.preparedBy || 'me'} on ${DATEF.format(new Date())}.`, 9);
   para('This document lists bank accounts, insurance, investments, property, loans and important contacts, so nothing is missed. It has no passwords or PINs. To claim, use the institutions, policy or folio numbers, nominees, contact people and document locations given here.', 10, INK);
 
-  const c = st.common || {}, ids = st.ids || {};
-  const shared = [['Original papers', c.docs], ['Scanned documents', c.link], ['Mobile numbers that get OTPs (keep these SIMs active)', (ids.mobiles || []).join(', ')], ['Linked email addresses', (ids.emails || []).join(', ')]].filter(r => r[1]);
+  const c = st.common || {}, ids = { mobiles:linkedOpts('mobiles', st), emails:linkedOpts('emails', st) };
+  const shared = [...bookPeople(st).map((p, i) => [i ? '' : 'People', personLine(p)]), ['Original papers', c.docs], ['Scanned documents', c.link], ['Mobile numbers that get OTPs (keep these SIMs active)', (ids.mobiles || []).join(', ')], ['Linked email addresses', (ids.emails || []).join(', ')]].filter(r => r[1]);
   if (shared.length) {
     heading('Shared details');
     para('Any record below that leaves these blank uses the ones here.', 8.5);
@@ -2752,7 +2813,7 @@ function csvSheet(){
 /* ---------- help pages ---------- */
 const safeHref = u => /^https?:\/\//i.test(u || '') ? u : '';
 function commonBlock(){
-  const c = S.common, ids = S.ids, has = c.link || c.docs || ids.mobiles.length || ids.emails.length, href = safeHref(c.link);
+  const c = S.common, ids = { mobiles:linkedOpts('mobiles'), emails:linkedOpts('emails') }, has = c.link || c.docs || ids.mobiles.length || ids.emails.length, href = safeHref(c.link);
   return `<div class="tip" style="margin-bottom:1.25rem"><b>Shared</b><span>${has
     ? `${c.docs ? `Originals: ${esc(c.docs)}. ` : ''}${c.link ? `Scans: ${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(c.link.length > 48 ? c.link.slice(0, 45) + '...' : c.link)}</a>` : esc(c.link)}. ` : ''}${ids.mobiles.length ? `OTP numbers: ${esc(ids.mobiles.join(', '))}. ` : ''}${ids.emails.length ? `Emails: ${esc(ids.emails.join(', '))}. ` : ''}Entries that leave these blank use them. `
     : 'Listing for your parents or spouse too, or keeping scans in one folder? Add these once. '}<button class="btn small ghost" data-act="view" data-v="shared">${has ? 'Change' : 'Set it up'}</button></span></div>`;
@@ -2790,6 +2851,17 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.matches('[data-bk="rel"]')) { const p = S.book[+t.closest('[data-bi]').dataset.bi]; if (p) { p.rel = t.value; markDirty(); } return; }
+  if (t.matches('[data-bk="dob"]')) { const p = S.book[+t.closest('[data-bi]').dataset.bi], w = t.parentElement.querySelector('[data-bkwarn]'), v = t.value.trim(), d = parseDMY(v);
+    if (p && (!v || d)) { p.dob = d; markDirty(); }
+    if (w) { w.textContent = v && !d ? 'Enter a real date as DD-MM-YYYY, for example 14-07-1986.' : ''; w.hidden = !(v && !d); } return; }
+  if (t.matches('[data-pick]')) { const p = findPerson(t.value), row = t.closest('.nom-row'); t.value = ''; if (!p || !row) return;
+    const set = (part, val) => { const el = row.querySelector(`[name="${nomKey(+row.dataset.nom, part)}"]`); if (el) { el.value = val; el.dispatchEvent(new Event('input', { bubbles:true })); } };
+    set('', p.name.trim()); if (REL.includes(p.rel)) set('Rel', p.rel); if (p.dob) set('Dob', fmtDMY(p.dob));
+    const sh = row.querySelector('[name$="Share"]'); if (sh && !row.hidden && row.closest('.multi')) sh.focus(); return; }
+  if (t.matches('select[data-linked]') && t.value === '__new') { const emails = t.dataset.linked === 'emails', i = document.createElement('input');
+    Object.assign(i, { id:t.id, name:t.name, type:emails ? 'email' : 'tel', autocomplete:'off', placeholder:emails ? 'name@example.com' : 'Name 98100 00011' });
+    t.replaceWith(i); i.focus(); return; }
   if (t.matches('[data-cat]') && t.type === 'checkbox') { t.checked ? S.cats.add(t.dataset.cat) : S.cats.delete(t.dataset.cat);
     const n = S.cats.size, s = $('[data-act="start"]'); if (s) { s.disabled = !n; s.textContent = startLabel(n, totalEntries() > 0); } }
   if (t.dataset.change === 'upOwner') { S.upOwner = t.value; render(); }
@@ -2807,6 +2879,7 @@ document.addEventListener('input', e => {
     const v = t.value.replace(/[\/. ]/g, '-');
     t.value = /^[\d-]*$/.test(v) && !/(^|-)\d-/.test(v) ? maskDMY(v) + (/^\d{2}(-\d{2})?-$/.test(v) ? '-' : '') : v;
   }
+  if (t.matches('[data-bk]') && t.dataset.bk !== 'dob' && t.dataset.bk !== 'rel') { const p = S.book[+t.closest('[data-bi]').dataset.bi]; if (p) { p[t.dataset.bk] = t.value; if (t.dataset.bk === 'name') syncPeople(); markDirty(); } return; }
   if (t.id === 'preparedBy') { S.preparedBy = t.value; return; }
   if (t.id === 'commonLink') { S.common.link = t.value.trim(); return; }
   if (t.id === 'commonDocs') { S.common.docs = t.value.trim(); return; }
@@ -2827,8 +2900,6 @@ document.addEventListener('submit', e => {
   if (form.dataset.form === 'entry') saveEntry(form);
   if (form.dataset.form === 'id') { const L = form.dataset.list, i = form.querySelector('input'), v = i.value.trim();
     if (v && !S.ids[L].includes(v)) S.ids[L].push(v); render(); const n = $(`form[data-list="${L}"] input`); if (n) n.focus(); }
-  if (form.dataset.form === 'person') { const i = form.querySelector('#personIn'); const v = i.value.trim();
-    if (v && !S.people.includes(v)) S.people.push(v); render(); const n = $('#personIn'); if (n) n.focus(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#overlay').hidden) closeSheet(); });
 $('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay') closeSheet(); });

@@ -23,7 +23,8 @@ Official home: **[gauravkhurana.com/virasat](https://gauravkhurana.com/virasat)*
 - "Last updated" date stamped on every entry
 - Save progress: saves the Excel file (and on desktop Chrome/Edge, keeps updating the same file); import it later to carry on
 - One person or a whole family (a "Belongs to" column)
-- Shared details set once: documents folder link, where the original papers are kept, mobile numbers and emails linked to accounts
+- Fill once, pick everywhere: save each person once (name, relationship, date of birth DD-MM-YYYY, mobiles, emails). Nominee rows fill from a "Pick a saved person" list, mobile and email fields list everyone's numbers with "+ Add a new" for others, and a nominee or number typed in any entry is saved for next time
+- Shared details set once: documents folder link, where the original papers are kept, other mobile numbers and emails linked to accounts
 - Upcoming dates: premiums, renewals, EMIs, SIPs and maturities in date order, with recurring dates rolled forward, Google Calendar links and an `.ics` export
 - Export to Excel (one sheet per category, filters, dropdowns, Summary, Upcoming, "Read me first") and import the same file back to update it
 - Export to PDF (summary, upcoming dates, every record as one block, optional password)

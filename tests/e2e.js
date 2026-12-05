@@ -104,6 +104,35 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
   const sharedOk = await page.isVisible('.idlists') && await page.isVisible('#commonLink');
   console.log('shared details page ok:', sharedOk);
   await page.screenshot({ path: OUT + '/16-shared.png' });
+  // people book: fill once, pick everywhere
+  const bookRows = await page.$$eval('.book-row', r => r.length);
+  await page.click('[data-act="addBook"]');
+  await page.fill('#bk-name-3', 'Kamla Devi');
+  await page.selectOption('#bk-rel-3', 'Mother');
+  await page.locator('#bk-dob-3').pressSequentially('12081958');
+  await page.fill('#bk-mobile-3', '98100 00033');
+  await page.click('#book h2');
+  const kamla = await page.evaluate(() => S.book.find(p => p.name === 'Kamla Devi') || {});
+  await page.screenshot({ path: OUT + '/16b-people.png', fullPage: true });
+  await page.click('[data-v="cat:deposits"]');
+  await page.click('[data-act="add"]');
+  await page.fill('#fld-institution', 'Kotak Mahindra Bank');
+  await page.selectOption('.nom-row[data-nom="1"] [data-pick]', 'Kamla Devi');
+  const picked = [await page.inputValue('#fld-nominee'), await page.inputValue('#fld-nomineeRel'), await page.inputValue('#fld-nomineeDob')].join('|');
+  await page.click('[data-act="addNom"]');
+  await page.fill('#fld-nominee2', 'Rohan Verma'); await page.fill('#fld-nominee2Dob', '01-01-1990');
+  await page.fill('#fld-nomineeShare', '50'); await page.fill('#fld-nominee2Share', '50');
+  await page.click('form[data-form="entry"] details.more summary');
+  const mobOpts = await page.$$eval('#fld-mobile option', o => o.map(x => x.value));
+  await page.selectOption('#fld-mobile', '__new');
+  await page.fill('#fld-mobile', 'Office 98100 00099');
+  await page.screenshot({ path: OUT + '/16c-pick-people.png', fullPage: true });
+  await page.click('form[data-form="entry"] button[type="submit"]');
+  const learned = await page.evaluate(() => ({ rohan:S.book.find(p => p.name === 'Rohan Verma'), office:S.ids.mobiles.includes('Office 98100 00099'), fd:S.entries.deposits.find(e => e.institution === 'Kotak Mahindra Bank'), toast:document.querySelector('#toast').textContent }));
+  const bookOk = bookRows === 3 && kamla.dob === '1958-08-12' && kamla.rel === 'Mother' && picked === 'Kamla Devi|Mother|12-08-1958'
+    && mobOpts.includes('Kamla Devi 98100 00033') && mobOpts.includes('Ramesh 98100 00011') && mobOpts.includes('__new')
+    && !!learned.rohan && learned.rohan.dob === '1990-01-01' && learned.office && learned.fd && learned.fd.nomineeDob === '1958-08-12' && learned.fd.mobile === 'Office 98100 00099' && /Rohan Verma/.test(learned.toast);
+  console.log('people book ok:', bookOk, bookRows, JSON.stringify(kamla), picked, learned.office, learned.toast);
   // feedback and support
   await page.click('footer [data-act="feedback"]');
   await page.selectOption('#fbType', 'feature');
@@ -197,7 +226,8 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
   console.log('original stats (incl. new bank entry):', statsOrig);
   // compare entries deeply for sample (before the added bank entry): use p2 state vs fresh sample in p2
   const diff = await p2.evaluate(() => {
-    const s = sampleState(); if (JSON.stringify(S.ids) !== JSON.stringify(s.ids)) return { issues:['ids mismatch ' + JSON.stringify(S.ids)] }; if (JSON.stringify(S.common) !== JSON.stringify(s.common)) return { issues:['common mismatch ' + JSON.stringify(S.common)] }; const issues = [];
+    const s = sampleState(); if (JSON.stringify(S.ids) !== JSON.stringify(s.ids)) return { issues:['ids mismatch ' + JSON.stringify(S.ids)] };
+    if (JSON.stringify(S.book) !== JSON.stringify(s.book)) return { issues:['people book mismatch ' + JSON.stringify(S.book)] }; if (JSON.stringify(S.common) !== JSON.stringify(s.common)) return { issues:['common mismatch ' + JSON.stringify(S.common)] }; const issues = [];
     for (const k in s.entries) { const a = s.entries[k], b = S.entries[k] || [];
       if (a.length !== b.length) issues.push(`${k}: count ${a.length} vs ${b.length}`);
       a.forEach((e, i) => { const o = b[i] || {}; for (const f in e) { if (f === 'id') continue; const x = String(e[f]), y = String(o[f] ?? ''); if (x !== y) issues.push(`${k}[${i}].${f}: "${x}" vs "${y}"`); } }); }
@@ -251,6 +281,7 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
   if (!saveOk) failures.push('save progress broken');
   if (!setupClean) failures.push('setup still asks for names or shared details');
   if (!sharedOk) failures.push('shared details page missing');
+  if (!bookOk) failures.push('people book / pick saved people broken');
   if (!qrOk) failures.push('UPI QR image did not render');
   if (!socialOk) failures.push('social links missing on the support screen');
   if (failures.length) { console.error('FAILED\n- ' + failures.join('\n- ')); process.exit(1); }
