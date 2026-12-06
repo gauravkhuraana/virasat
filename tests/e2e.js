@@ -101,7 +101,11 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
     await Promise.all(imgs.map(i => i.decode().catch(() => null)));
     return { open, guides:document.querySelectorAll('.guide').length, shots:imgs.filter(i => i.naturalWidth > 500).length,
       queries:document.querySelectorAll('[data-act="copyQuery"]').length, printItems:document.querySelectorAll('#printList li').length,
-      credit:/credit report/i.test(document.querySelector('main').textContent) };
+      credit:/credit report/i.test(document.querySelector('main').textContent),
+      bold:document.querySelectorAll('.gsteps b').length, camsLink:!!document.querySelector('#g-mf .gsteps a[href*="camsonline.com"]'),
+      whatis:document.querySelectorAll('.whatis dt').length, openCat:!!document.querySelector('#g-mf [data-v="cat:mf"]'),
+      prompt:(() => { const t = aiPrompt(); return /Tab "Mutual funds": Fund house \| Bought through \(one of: Groww;/.test(t) && /Tab "Bank accounts"/.test(t) && !/@HELPIMG/.test(t); })(),
+      aiTools:document.querySelectorAll('.ai-tools > div').length };
   });
   console.log('find page:', JSON.stringify(findOk));
   await page.screenshot({ path: OUT + '/12-find.png', fullPage: true });
@@ -312,7 +316,8 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
   if (!setupClean) failures.push('setup still asks for names or shared details');
   if (!sharedOk) failures.push('shared details page missing');
   if (!bookOk) failures.push('people book / pick saved people broken');
-  if (!(findOk.open && findOk.guides === 6 && findOk.shots === 3 && findOk.queries === 8 && findOk.printItems === 13 && !findOk.credit)) failures.push('find my details page incomplete');
+  if (!(findOk.open && findOk.guides === 6 && findOk.shots === 3 && findOk.queries === 8 && findOk.printItems === 13 && !findOk.credit
+    && findOk.bold > 20 && findOk.camsLink && findOk.whatis >= 20 && findOk.openCat && findOk.prompt && findOk.aiTools === 4)) failures.push('find my details page incomplete');
   if (!tplOk) failures.push('importing the blank template loses its names');
   if (!qrOk) failures.push('UPI QR image did not render');
   if (!socialOk) failures.push('social links missing on the support screen');
