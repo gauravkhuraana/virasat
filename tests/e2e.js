@@ -8,7 +8,7 @@ const OUT = path.resolve('test-out'); require('fs').mkdirSync(OUT, { recursive: 
   const errors = [], requests = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:') && !r.url().startsWith('blob:') && !/fonts\.(googleapis|gstatic)\.com/.test(r.url())) requests.push(r.url()); });
+  page.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) requests.push(r.url()); });
   const url = 'file://' + path.resolve('dist/site/index.html');
   await page.goto(url);
   await page.screenshot({ path: OUT + '/1-setup.png', fullPage: false });

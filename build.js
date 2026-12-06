@@ -26,9 +26,26 @@ const ICONS = [
   '<meta name="theme-color" content="#0E1719" media="(prefers-color-scheme: dark)">',
 ].join('\n');
 
+// The deployable page carries its fonts inside it (latin set as data: URIs), so opening it makes no
+// request to Google Fonts and the Network tab stays empty. Files come from the pinned @fontsource packages.
+// Hanken Grotesk and Young Serif have no rupee sign (it falls back to a system font, as it did with Google);
+// IBM Plex Mono has it in its latin-ext file, which the amount hints use, so that file is included too.
+const LATIN = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+const LATIN_EXT = 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF';
+const face = (family, weight, file, range, fmt = 'woff2') =>
+  `@font-face{font-family:'${family}';font-style:normal;font-weight:${weight};font-display:swap;src:url(${dataUri('node_modules/' + file, 'font/woff2')}) format('${fmt}');unicode-range:${range}}`;
+const INLINE_FONTS = '<style>' + [
+  face('Hanken Grotesk', '100 900', '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2', LATIN, 'woff2-variations'),
+  face('Young Serif', 400, '@fontsource/young-serif/files/young-serif-latin-400-normal.woff2', LATIN),
+  ...[400, 600].flatMap(w => [
+    face('IBM Plex Mono', w, `@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-${w}-normal.woff2`, LATIN),
+    face('IBM Plex Mono', w, `@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-ext-${w}-normal.woff2`, LATIN_EXT),
+  ]),
+].join('') + '</style>';
+
 const inl = f => '<script>' + fs.readFileSync(f, 'utf8').replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL=.*$/mg, '') + '</script>';
 const lib = ['node_modules/exceljs/dist/exceljs.min.js','node_modules/jspdf/dist/jspdf.umd.min.js','node_modules/jspdf-autotable/dist/jspdf.plugin.autotable.min.js'].map(inl).join('\n');
-const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src data: blob:; font-src https://fonts.gstatic.com; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; worker-src 'none'";
+const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; worker-src 'none'";
 const body = src
   .replace('<title>Virasat</title>', '')
   .replace('<!--@HEAD-->', '')
@@ -41,7 +58,7 @@ const offline = `<!doctype html>
 <meta name="referrer" content="no-referrer">
 <title>Virasat</title>
 ${ICONS}
-${FONTS}
+${INLINE_FONTS}
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 ${body}

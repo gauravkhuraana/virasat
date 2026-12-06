@@ -1467,7 +1467,7 @@ function renderNav(){
     const cs = selectedCats().filter(c => c.g === g); if (!cs.length) continue;
     h += `<div class="nh">${g}</div>` + cs.map(c => `<button data-act="view" data-v="cat:${c.id}" ${v === 'cat:' + c.id ? 'aria-current="page"' : ''}><span>${esc(c.name)}</span><span class="n">${list(c.id).length || ''}</span></button>`).join('');
   }
-  return h + `<div class="nh">Help</div><button data-act="view" data-v="glossary" ${v === 'glossary' ? 'aria-current="page"' : ''}>Glossary</button><button data-act="feedback">Report a bug or idea</button><button data-act="support">Support Virasat</button><button class="edit" data-act="home">+ Add or remove categories</button>`;
+  return h + `<button class="edit" data-act="home">+ Add or remove categories</button><div class="nh">Help</div><button data-act="view" data-v="glossary" ${v === 'glossary' ? 'aria-current="page"' : ''}>Glossary</button><button data-act="feedback">Report a bug or idea</button><button data-act="support">Support Virasat</button>`;
 }
 
 function renderContent(){
@@ -1642,7 +1642,7 @@ function renderSummary(){
     <div class="stat"><span>Regular payments / yr</span><b>${inr(T.yearly) || '₹0'}</b></div>
   </div>
   ${soon.length ? `<div class="tip" style="margin-bottom:1.25rem"><b>Due soon</b><span>${soon.slice(0, 3).map(i => `${esc(i.label)}: ${esc(i.title)} (${dueStatus(i.days)[1].toLowerCase()})`).join('; ')}${soon.length > 3 ? ` and ${soon.length - 3} more` : ''}. <button class="btn small ghost" data-act="view" data-v="upcoming">See all</button></span></div>` : ''}
-  <div class="tbl-wrap"><table><thead><tr><th>Category</th><th class="num">Entries</th><th></th><th class="num">Amount</th><th class="num">Payments / yr</th></tr></thead><tbody>${rows}</tbody></table></div>${S.cats.has('holdings') && list('holdings').length ? '<p class="footnote">Share holdings are a detail of your demat accounts, so they are not added again to the asset total.</p>' : ''}`;
+  <div class="tbl-wrap"><table><thead><tr><th>Category</th><th class="num">Entries</th><th></th><th class="num">Amount</th><th class="num">Payments / yr</th></tr></thead><tbody>${rows}</tbody></table></div><p class="footnote"><button class="btn small ghost" data-act="home">+ Add more categories</button></p>${S.cats.has('holdings') && list('holdings').length ? '<p class="footnote">Share holdings are a detail of your demat accounts, so they are not added again to the asset total.</p>' : ''}`;
 }
 
 /* ---------- calendar ---------- */
@@ -2047,8 +2047,9 @@ function privacySheet(){
   <h3>Want to check?</h3>
   <p>The code is open on GitHub, so anyone can read it: <a href="https://github.com/gauravkhuraana/virasat" target="_blank" rel="noopener noreferrer">github.com/gauravkhuraana/virasat</a></p>
   <p>After this page opens, turn off your internet (Wi-Fi and mobile data). Everything still works, even saving your file. That's because nothing needs to be sent anywhere.</p>
+  <p><b>On a computer, watch it yourself.</b> Press <b>F12</b> (on a Mac, <b>Cmd + Option + I</b>) and open the <b>Network</b> tab. Now type something and export your file. No new request appears, because nothing is sent to any server.</p>
   <h3>Only use the real site</h3>
-  <p>The only official address is <b>gauravkhurana.com/virasat</b>. Don't type your details into copies on other websites.</p>
+  <p>The only official address is <b>gauravkhurana.com/virasat</b>.</p>
   <h3>Never write these down, here or anywhere</h3>${NEVER}
   <p>Your family doesn't need your passwords to claim money. They need to know what exists, who the nominee is, and where the papers are.</p>
   <div class="acts"><button class="btn primary" data-act="close">Got it</button></div>`);
