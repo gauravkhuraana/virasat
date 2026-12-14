@@ -1135,6 +1135,13 @@ const GUIDES = [
    whatis:[['NPS','National Pension System: a retirement account you or your employer add to. Mostly paid out after 60, part as a lump sum and part as a monthly pension.'],['PPF','Public Provident Fund: a 15-year government savings account at a bank or post office. Interest is tax-free.'],['Sukanya Samriddhi','A savings account for a girl child under 10, opened by a parent. Matures when she turns 21.'],['NSC and KVP','Post office savings certificates. NSC runs 5 years; KVP doubles the money over a set period.'],['SCSS','Senior Citizens Savings Scheme: a 5-year deposit for people over 60 that pays interest every quarter.'],['SGB','Sovereign Gold Bond: gold held as a government bond, paying 2.5% interest a year.']],
    links:[['DigiLocker','https://www.digilocker.gov.in']] },
 ];
+// Each category page shows its guide's deep links (e.g. the CAMS statement page) and a button to the full steps.
+// A guide link replaces the category's own link to the same site.
+const GUIDE_CATS = { mf:['mf'], demat:['demat','holdings'], epf:['retirement'], bank:['bank','deposits'], ins:['life','term','health'] };
+for (const g of GUIDES) for (const id of GUIDE_CATS[g.id] || []) { const c = CAT[id]; if (!c) continue;
+  const host = u => new URL(u).hostname.replace(/^www\./, '');
+  const have = new Set(g.links.map(([, u]) => host(u)));
+  c.links = [...g.links, ...c.links.filter(([, u]) => !have.has(host(u)))]; c.guide = g.id; }
 const INBOX = [
   ['"consolidated account statement" has:attachment', 'Mutual fund and demat statements (CAS)'],
   ['from:(camsonline.com OR kfintech.com)', 'Mails from the mutual fund registrars: folios, SIPs, redemptions'],
@@ -1490,7 +1497,7 @@ function renderCat(cat){
   <div class="cat-h"><div class="eyebrow">${esc(cat.g)}</div><h2>${esc(cat.name)}</h2><p>${esc(cat.blurb)}</p>
     ${cat.tip ? `<div class="tip"><b>Tip</b><span>${esc(cat.tip)}</span></div>` : ''}
     ${cat.terms.length ? `<div class="terms"><span class="muted">What do these mean?</span>${cat.terms.map(t => `<button class="term" data-act="term" data-t="${esc(t)}" aria-expanded="false" aria-controls="termBox">${esc(t)}</button>`).join('')}</div><div class="term-box" id="termBox" hidden></div>` : ''}</div>
-  ${cat.find.length ? `<details class="findbox" ${items.length ? '' : 'open'}><summary>Where to find these details</summary><ol>${cat.find.map(f => `<li>${esc(f)}</li>`).join('')}</ol>${cat.links.length ? `<div class="links">${cat.links.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(l)} &#8599;</a>`).join('')}</div>` : ''}${shotHtml(cat.shot)}</details>` : ''}
+  ${cat.find.length ? `<details class="findbox" ${items.length ? '' : 'open'}><summary>Where to find these details</summary><ol>${cat.find.map(f => `<li>${esc(f)}</li>`).join('')}</ol>${cat.links.length || cat.guide ? `<div class="links">${cat.links.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(l)} &#8599;</a>`).join('')}${cat.guide ? `<button type="button" class="linkbtn" data-act="showGuide" data-g="${cat.guide}">Step-by-step guide &#8594;</button>` : ''}</div>` : ''}${shotHtml(cat.shot)}</details>` : ''}
   ${cat.nominate ? `<details class="findbox"><summary>${cat.id === 'digital' ? 'Set a legacy contact' : 'Add or update the nominee'}</summary><p class="nom">${esc(cat.nominate.t)}</p>${(cat.nominate.l || []).length ? `<div class="links">${cat.nominate.l.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(l)} &#8599;</a>`).join('')}</div>` : ''}${shotHtml(cat.nominate.shot)}</details>` : ''}
   <div class="toolbar"><button class="btn primary" data-act="add">+ Add ${article} ${esc(cat.noun)}</button>${cat.csv ? `<button class="btn" data-act="csvImport">Import CSV or Excel</button><button class="btn ghost small" data-act="csvTemplate">CSV template</button>` : ''}<span class="muted" style="font-size:.88rem">${items.length ? `${items.length} ${items.length === 1 ? cat.noun : plural(cat)}` : ''}</span></div>
   <div class="list">${newForm}${cards || (newForm ? '' : `<div class="empty"><b>No ${esc(plural(cat))} listed yet.</b>Add your first one. Every field is optional, so fill in what you know.</div>`)}</div>
@@ -2130,6 +2137,7 @@ const ACTIONS = {
     document.body.appendChild(z); z.querySelector('button').focus(); },
   closeShot(){ document.querySelectorAll('.shot-zoom').forEach(z => z.remove()); },
   openGuide(b){ const d = $('#g-' + b.dataset.g); if (!d) return; d.open = true; d.scrollIntoView({ behavior:'smooth', block:'start' }); },
+  showGuide(b){ const g = b.dataset.g; if (!$('#overlay').hidden) closeSheet(); guard(() => { S.editing = null; S.view = 'find'; render(); ACTIONS.openGuide({ dataset:{ g } }); }); },
   copyPrompt(){ copyText(aiPrompt(), 'Prompt copied. Paste it into Claude, ChatGPT or Gemini with Gmail connected.'); },
   copyQuery(b){ copyText(b.dataset.q, 'Copied. Paste it into your email search box.'); },
   printList(){ document.documentElement.classList.add('print-list'); const done = () => { document.documentElement.classList.remove('print-list'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); print(); },
